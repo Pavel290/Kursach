@@ -1,0 +1,12 @@
+C:\Users\Павел\Documents\СКУФ\3 курс\Курсовая\Kursach.Core\bin\Debug\net10.0\Kursach.Core.deps.json
+C:\Users\Павел\Documents\СКУФ\3 курс\Курсовая\Kursach.Core\bin\Debug\net10.0\Kursach.Core.dll
+C:\Users\Павел\Documents\СКУФ\3 курс\Курсовая\Kursach.Core\bin\Debug\net10.0\Kursach.Core.pdb
+C:\Users\Павел\Documents\СКУФ\3 курс\Курсовая\Kursach.Core\obj\Debug\net10.0\Kursach.Core.csproj.AssemblyReference.cache
+C:\Users\Павел\Documents\СКУФ\3 курс\Курсовая\Kursach.Core\obj\Debug\net10.0\Kursach.Core.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Павел\Documents\СКУФ\3 курс\Курсовая\Kursach.Core\obj\Debug\net10.0\Kursach.Core.AssemblyInfoInputs.cache
+C:\Users\Павел\Documents\СКУФ\3 курс\Курсовая\Kursach.Core\obj\Debug\net10.0\Kursach.Core.AssemblyInfo.cs
+C:\Users\Павел\Documents\СКУФ\3 курс\Курсовая\Kursach.Core\obj\Debug\net10.0\Kursach.Core.csproj.CoreCompileInputs.cache
+C:\Users\Павел\Documents\СКУФ\3 курс\Курсовая\Kursach.Core\obj\Debug\net10.0\Kursach.Core.dll
+C:\Users\Павел\Documents\СКУФ\3 курс\Курсовая\Kursach.Core\obj\Debug\net10.0\refint\Kursach.Core.dll
+C:\Users\Павел\Documents\СКУФ\3 курс\Курсовая\Kursach.Core\obj\Debug\net10.0\Kursach.Core.pdb
+C:\Users\Павел\Documents\СКУФ\3 курс\Курсовая\Kursach.Core\obj\Debug\net10.0\ref\Kursach.Core.dll
