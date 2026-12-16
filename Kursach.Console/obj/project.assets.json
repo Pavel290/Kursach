@@ -442,23 +442,23 @@
     ]
   },
   "packageFolders": {
-    "C:\\Users\\Павел\\.nuget\\packages\\": {},
+    "C:\\Users\\Samoi\\.nuget\\packages\\": {},
     "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\Павел\\Documents\\СКУФ\\3 курс\\Курсовая\\Kursach.Console\\Kursach.Console.csproj",
+      "projectUniqueName": "C:\\Users\\Samoi\\OneDrive\\Документы\\СКУФ\\Курсовая\\Kursach.Console\\Kursach.Console.csproj",
       "projectName": "Kursach.Console",
-      "projectPath": "C:\\Users\\Павел\\Documents\\СКУФ\\3 курс\\Курсовая\\Kursach.Console\\Kursach.Console.csproj",
-      "packagesPath": "C:\\Users\\Павел\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\Павел\\Documents\\СКУФ\\3 курс\\Курсовая\\Kursach.Console\\obj\\",
+      "projectPath": "C:\\Users\\Samoi\\OneDrive\\Документы\\СКУФ\\Курсовая\\Kursach.Console\\Kursach.Console.csproj",
+      "packagesPath": "C:\\Users\\Samoi\\.nuget\\packages\\",
+      "outputPath": "C:\\Users\\Samoi\\OneDrive\\Документы\\СКУФ\\Курсовая\\Kursach.Console\\obj\\",
       "projectStyle": "PackageReference",
       "fallbackFolders": [
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
       ],
       "configFilePaths": [
-        "C:\\Users\\Павел\\AppData\\Roaming\\NuGet\\NuGet.Config",
+        "C:\\Users\\Samoi\\AppData\\Roaming\\NuGet\\NuGet.Config",
         "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
         "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
       ],
@@ -474,8 +474,8 @@
           "framework": "net10.0",
           "targetAlias": "net10.0",
           "projectReferences": {
-            "C:\\Users\\Павел\\Documents\\СКУФ\\3 курс\\Курсовая\\Kursach.Core\\Kursach.Core.csproj": {
-              "projectPath": "C:\\Users\\Павел\\Documents\\СКУФ\\3 курс\\Курсовая\\Kursach.Core\\Kursach.Core.csproj"
+            "C:\\Users\\Samoi\\OneDrive\\Документы\\СКУФ\\Курсовая\\Kursach.Core\\Kursach.Core.csproj": {
+              "projectPath": "C:\\Users\\Samoi\\OneDrive\\Документы\\СКУФ\\Курсовая\\Kursach.Core\\Kursach.Core.csproj"
             }
           }
         }
@@ -490,7 +490,7 @@
         "auditLevel": "low",
         "auditMode": "all"
       },
-      "SdkAnalysisLevel": "10.0.400"
+      "SdkAnalysisLevel": "11.0.100"
     },
     "frameworks": {
       "net10.0": {
@@ -518,7 +518,7 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.403/PortableRuntimeIdentifierGraph.json",
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\11.0.101/PortableRuntimeIdentifierGraph.json",
         "packagesToPrune": {
           "Microsoft.CSharp": "(,4.7.32767]",
           "Microsoft.VisualBasic": "(,10.4.32767]",

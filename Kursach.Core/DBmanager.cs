@@ -1,5 +1,7 @@
 ﻿namespace Kursach.Core;
 
+using System.Data;
+using System.Formats.Asn1;
 using System.Runtime.CompilerServices;
 using Microsoft.VisualBasic;
 using MySqlConnector;
@@ -13,7 +15,7 @@ public class DBmanager {
         var result = new List<RealEstateObject>();
 
         const string sql = """
-        SELECT `location`, `price_unit`, `location_type`, `year`, `quarter`, `indicator`
+        SELECT `id`, `location`, `price_unit`, `location_type`, `year`, `quarter`, `indicator`
         FROM `PriceObservations`
         WHERE `location` = @location
           AND `year` = @year
@@ -33,6 +35,7 @@ public class DBmanager {
 
         await using var reader = await command.ExecuteReaderAsync();
 
+        int id = reader.GetOrdinal("id");
         int locationOrdinal = reader.GetOrdinal("location");
         int priceOrdinal = reader.GetOrdinal("price_unit");
         int locationTypeOrdinal = reader.GetOrdinal("location_type");
@@ -42,6 +45,7 @@ public class DBmanager {
 
         while (await reader.ReadAsync()) {
             result.Add(new RealEstateObject {
+                id = reader.GetInt32(id),
                 location = reader.GetString(locationOrdinal),
                 price_unit = reader.GetDecimal(priceOrdinal),
                 location_type = reader.GetString(locationTypeOrdinal),
@@ -53,22 +57,86 @@ public class DBmanager {
 
         return result;
     }
-    public async Task<int> GetCount() {
-        var realEstateObject = new List<RealEstateObject>();
-
-        using (var connection = new MySqlConnection(this.StringConnect)) {
+    public async Task<(bool result, string err)> SaveRecord(string location, string location_type, int year, string quarter, string indicator, decimal price_unit) {
+        const string sql = "INSERT INTO priceobservations (location, location_type, year, quarter, indicator, price_unit) VALUES (@location, @location_type, @year, @quarter, @indicator, @price_unit);";
+        try {
+            await using var connection = new MySqlConnection(StringConnect);
             await connection.OpenAsync();
-            string sql = "SELECT * FROM priceobservations";
-            using (var req = new MySqlCommand(sql, connection)) {
-                using (var reader = await req.ExecuteReaderAsync()) {
-                    while (await reader.ReadAsync()) {
-                        realEstateObject.Add(new RealEstateObject {
-                            price_unit = reader.GetInt32("price_unit")
-                        });
-                    }
-                }
+            await using var command = new MySqlCommand(sql, connection);
+            command.Parameters.AddWithValue(@"location", location);
+            command.Parameters.AddWithValue(@"location_type", location_type);
+            command.Parameters.AddWithValue(@"year", year);
+            command.Parameters.AddWithValue(@"quarter", quarter);
+            command.Parameters.AddWithValue(@"indicator", indicator);
+            command.Parameters.AddWithValue(@"price_unit", price_unit);
+
+            int affeted = await command.ExecuteNonQueryAsync();
+            if (affeted == 0) {
+                return (false, "Запись не была добавлена");
             }
+            return (true, string.Empty);
         }
-        return realEstateObject.Count;
+        catch (MySqlException ex) {
+            return (false, $"Ошибка MySql{ex.Message}");
+        }
+        catch (Exception ex) {
+            return (false, $"Ошибка {ex.Message}");
+        }
+    }
+
+    public async Task<(bool result, string err)> ChangeRecord(int idOldObject, RealEstateObject newObject) {
+        const string sql = @"UPDATE priceobservations SET location = @location, location_type = @location_type, year = @year, quarter = @quarter, indicator = @indicator, price_unit = @price_unit WHERE id = @id";
+        try {
+            await using var connection = new MySqlConnection(StringConnect);
+            await connection.OpenAsync();
+            await using var command = new MySqlCommand(sql, connection);
+            command.Parameters.AddWithValue(@"id", idOldObject);
+            command.Parameters.AddWithValue(@"location", newObject.location);
+            command.Parameters.AddWithValue(@"location_type", newObject.location_type);
+            command.Parameters.AddWithValue(@"year", newObject.year);
+            command.Parameters.AddWithValue(@"quarter", newObject.quarter);
+            command.Parameters.AddWithValue(@"indicator", newObject.indicator);
+            command.Parameters.AddWithValue(@"price_unit", newObject.price_unit);
+
+            int affeted = await command.ExecuteNonQueryAsync();
+            if (affeted == 0) {
+                return (false, "Запись не была извлечена");
+            }
+            return (true, string.Empty);
+        }
+        catch (MySqlException ex) {
+            return (false, $"Ошибка MySql {ex.Message}");
+        }
+        catch (Exception ex) {
+            return (false, $"Ошибка {ex.Message}");
+        }
+    }
+
+    public async Task<(bool result, string err)> GetValueAsync(int idOldObject, RealEstateObject newObject) {
+        const string sql = @"UPDATE priceobservations SET location = @location, location_type = @location_type, year = @year, quarter = @quarter, indicator = @indicator, price_unit = @price_unit WHERE id = @id";
+        try {
+            await using var connection = new MySqlConnection(StringConnect);
+            await connection.OpenAsync();
+            await using var command = new MySqlCommand(sql, connection);
+            command.Parameters.AddWithValue(@"id", idOldObject);
+            command.Parameters.AddWithValue(@"location", newObject.location);
+            command.Parameters.AddWithValue(@"location_type", newObject.location_type);
+            command.Parameters.AddWithValue(@"year", newObject.year);
+            command.Parameters.AddWithValue(@"quarter", newObject.quarter);
+            command.Parameters.AddWithValue(@"indicator", newObject.indicator);
+            command.Parameters.AddWithValue(@"price_unit", newObject.price_unit);
+
+            int affeted = await command.ExecuteNonQueryAsync();
+            if (affeted == 0) {
+                return (false, "Запись не была извлечена");
+            }
+            return (true, string.Empty);
+        }
+        catch (MySqlException ex) {
+            return (false, $"Ошибка MySql {ex.Message}");
+        }
+        catch (Exception ex) {
+            return (false, $"Ошибка {ex.Message}");
+        }
     }
 }

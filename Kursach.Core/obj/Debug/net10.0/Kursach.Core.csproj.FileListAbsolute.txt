@@ -10,3 +10,17 @@ C:\Users\Павел\Documents\СКУФ\3 курс\Курсовая\Kursach.Core\
 C:\Users\Павел\Documents\СКУФ\3 курс\Курсовая\Kursach.Core\obj\Debug\net10.0\refint\Kursach.Core.dll
 C:\Users\Павел\Documents\СКУФ\3 курс\Курсовая\Kursach.Core\obj\Debug\net10.0\Kursach.Core.pdb
 C:\Users\Павел\Documents\СКУФ\3 курс\Курсовая\Kursach.Core\obj\Debug\net10.0\ref\Kursach.Core.dll
+C:\Users\Samoi\OneDrive\Документы\СКУФ\Курсовая\Kursach.Core\bin\Debug\net10.0\Kursach.Core.deps.json
+C:\Users\Samoi\OneDrive\Документы\СКУФ\Курсовая\Kursach.Core\bin\Debug\net10.0\Kursach.Core.dll
+C:\Users\Samoi\OneDrive\Документы\СКУФ\Курсовая\Kursach.Core\bin\Debug\net10.0\Kursach.Core.pdb
+C:\Users\Samoi\OneDrive\Документы\СКУФ\Курсовая\Kursach.Core\obj\Debug\net10.0\Kursach.Core.csproj.AssemblyReference.cache
+C:\Users\Samoi\OneDrive\Документы\СКУФ\Курсовая\Kursach.Core\obj\Debug\net10.0\Kursach.Core.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Samoi\OneDrive\Документы\СКУФ\Курсовая\Kursach.Core\obj\Debug\net10.0\Kursach.Core.AssemblyInfoInputs.cache
+C:\Users\Samoi\OneDrive\Документы\СКУФ\Курсовая\Kursach.Core\obj\Debug\net10.0\Kursach.Core.AssemblyInfo.cs
+C:\Users\Samoi\OneDrive\Документы\СКУФ\Курсовая\Kursach.Core\obj\Debug\net10.0\Kursach.Core.csproj.CoreCompileInputs.cache
+C:\Users\Samoi\OneDrive\Документы\СКУФ\Курсовая\Kursach.Core\obj\Debug\net10.0\Kursach.Core.sourcelink.json
+C:\Users\Samoi\OneDrive\Документы\СКУФ\Курсовая\Kursach.Core\obj\Debug\net10.0\Kursach.Core.dll
+C:\Users\Samoi\OneDrive\Документы\СКУФ\Курсовая\Kursach.Core\obj\Debug\net10.0\refint\Kursach.Core.dll
+C:\Users\Samoi\OneDrive\Документы\СКУФ\Курсовая\Kursach.Core\obj\Debug\net10.0\Kursach.Core.pdb
+C:\Users\Samoi\OneDrive\Документы\СКУФ\Курсовая\Kursach.Core\obj\Debug\net10.0\ref\Kursach.Core.dll
+C:\Users\Samoi\OneDrive\Документы\СКУФ\Курсовая\Kursach.Core\obj\Debug\net10.0\Kursach..003EF74C.Up2Date

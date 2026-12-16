@@ -20,7 +20,8 @@
         "runtime": {
           "lib/net10.0/CsvHelper.dll": {
             "assemblyVersion": "34.0.0.0",
-            "fileVersion": "34.1.0.30"
+            "fileVersion": "34.1.0.30",
+            "localPath": "CsvHelper.dll"
           }
         }
       },
@@ -33,7 +34,8 @@
         "runtime": {
           "lib/netstandard2.0/DotNetEnv.dll": {
             "assemblyVersion": "3.2.0.0",
-            "fileVersion": "3.2.0.0"
+            "fileVersion": "3.2.0.0",
+            "localPath": "DotNetEnv.dll"
           }
         }
       },
@@ -44,7 +46,8 @@
         "runtime": {
           "lib/netstandard1.1/Microsoft.Extensions.Configuration.dll": {
             "assemblyVersion": "1.1.2.0",
-            "fileVersion": "1.1.2.30427"
+            "fileVersion": "1.1.2.30427",
+            "localPath": "Microsoft.Extensions.Configuration.dll"
           }
         }
       },
@@ -55,7 +58,8 @@
         "runtime": {
           "lib/netstandard1.0/Microsoft.Extensions.Configuration.Abstractions.dll": {
             "assemblyVersion": "1.1.2.0",
-            "fileVersion": "1.1.2.30427"
+            "fileVersion": "1.1.2.30427",
+            "localPath": "Microsoft.Extensions.Configuration.Abstractions.dll"
           }
         }
       },
@@ -63,7 +67,8 @@
         "runtime": {
           "lib/net10.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll": {
             "assemblyVersion": "10.0.0.0",
-            "fileVersion": "10.0.1526.53008"
+            "fileVersion": "10.0.1526.53008",
+            "localPath": "Microsoft.Extensions.DependencyInjection.Abstractions.dll"
           }
         }
       },
@@ -74,7 +79,8 @@
         "runtime": {
           "lib/net10.0/Microsoft.Extensions.Logging.Abstractions.dll": {
             "assemblyVersion": "10.0.0.0",
-            "fileVersion": "10.0.1526.53008"
+            "fileVersion": "10.0.1526.53008",
+            "localPath": "Microsoft.Extensions.Logging.Abstractions.dll"
           }
         }
       },
@@ -82,7 +88,8 @@
         "runtime": {
           "lib/netstandard1.0/Microsoft.Extensions.Primitives.dll": {
             "assemblyVersion": "1.1.1.0",
-            "fileVersion": "1.1.1.30427"
+            "fileVersion": "1.1.1.30427",
+            "localPath": "Microsoft.Extensions.Primitives.dll"
           }
         }
       },
@@ -94,7 +101,8 @@
         "runtime": {
           "lib/net10.0/MySqlConnector.dll": {
             "assemblyVersion": "3.0.0.0",
-            "fileVersion": "3.0.0.0"
+            "fileVersion": "3.0.0.0",
+            "localPath": "MySqlConnector.dll"
           }
         }
       },
@@ -102,7 +110,8 @@
         "runtime": {
           "lib/net5.0/Superpower.dll": {
             "assemblyVersion": "1.0.0.0",
-            "fileVersion": "3.0.0.0"
+            "fileVersion": "3.0.0.0",
+            "localPath": "Superpower.dll"
           }
         }
       }

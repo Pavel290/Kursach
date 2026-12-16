@@ -1,8 +1,20 @@
 {
   "version": 2,
-  "dgSpecHash": "/CJXUkFIWU8=",
+  "dgSpecHash": "ezbYJZ1vy7s=",
   "success": true,
-  "projectFilePath": "C:\\Users\\Павел\\Documents\\СКУФ\\3 курс\\Курсовая\\Kursach\\Kursach.csproj",
-  "expectedPackageFiles": [],
+  "projectFilePath": "C:\\Users\\Samoi\\OneDrive\\Документы\\СКУФ\\Курсовая\\Kursach\\Kursach.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\Samoi\\.nuget\\packages\\csvhelper\\34.1.0\\csvhelper.34.1.0.nupkg.sha512",
+    "C:\\Users\\Samoi\\.nuget\\packages\\dotnetenv\\3.2.0\\dotnetenv.3.2.0.nupkg.sha512",
+    "C:\\Users\\Samoi\\.nuget\\packages\\microsoft.extensions.configuration\\1.1.2\\microsoft.extensions.configuration.1.1.2.nupkg.sha512",
+    "C:\\Users\\Samoi\\.nuget\\packages\\microsoft.extensions.configuration.abstractions\\1.1.2\\microsoft.extensions.configuration.abstractions.1.1.2.nupkg.sha512",
+    "C:\\Users\\Samoi\\.nuget\\packages\\microsoft.extensions.dependencyinjection.abstractions\\10.0.15\\microsoft.extensions.dependencyinjection.abstractions.10.0.15.nupkg.sha512",
+    "C:\\Users\\Samoi\\.nuget\\packages\\microsoft.extensions.logging.abstractions\\10.0.15\\microsoft.extensions.logging.abstractions.10.0.15.nupkg.sha512",
+    "C:\\Users\\Samoi\\.nuget\\packages\\microsoft.extensions.primitives\\1.1.1\\microsoft.extensions.primitives.1.1.1.nupkg.sha512",
+    "C:\\Users\\Samoi\\.nuget\\packages\\microsoft.netcore.platforms\\1.1.0\\microsoft.netcore.platforms.1.1.0.nupkg.sha512",
+    "C:\\Users\\Samoi\\.nuget\\packages\\mysqlconnector\\3.0.0\\mysqlconnector.3.0.0.nupkg.sha512",
+    "C:\\Users\\Samoi\\.nuget\\packages\\netstandard.library\\1.6.1\\netstandard.library.1.6.1.nupkg.sha512",
+    "C:\\Users\\Samoi\\.nuget\\packages\\superpower\\3.0.0\\superpower.3.0.0.nupkg.sha512"
+  ],
   "logs": []
 }

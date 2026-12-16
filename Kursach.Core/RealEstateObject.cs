@@ -1,6 +1,7 @@
 namespace Kursach.Core
 {
     public class RealEstateObject {
+        public int id {get; set;} = 0;
         public string location {get; set;}
         public string location_type {get; set;}
         public int year {get; set;}
