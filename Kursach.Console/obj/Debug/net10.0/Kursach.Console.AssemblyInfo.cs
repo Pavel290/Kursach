@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Kursach.Console")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+571da9575e58ac5b232f2b3035c83463ad6abb88")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+7bb33682b20ef457e045b79b54ae59dddbf09b7b")]
 [assembly: System.Reflection.AssemblyProductAttribute("Kursach.Console")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Kursach.Console")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

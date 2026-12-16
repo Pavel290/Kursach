@@ -13,26 +13,10 @@ public class Program {
         string connectionString = $"Server={host};Port={port};Database={dbName};Uid={user};Pwd={password};";
 
         var db = new DBmanager(connectionString);
-        List<RealEstateObject> sps = await db.GetRecord("Анапа", 2026, "1", "residential_rent");
-
-        foreach (var item in sps) {
-            Console.WriteLine(item.id);
-        }
-
-        RealEstateObject o = new RealEstateObject();
-        o.location = "Анапа";
-        o.location_type = "residential_rent";
-        o.year = 2026;
-        o.quarter = "1";
-        o.indicator = "residential_rent";
-        o.price_unit = 999;
-        (bool ok, string err) = await db.ChangeRecord(sps[0].id, o);
-        if (!ok) {
-            Console.WriteLine($"Не удалось изменить даные - {err}");
-        }
-        else {
-            Console.WriteLine("Готово");
-        }
-
+        (List<RealEstateObject> spsObj, string msg ) = await db.GetRecordsAsync("Москва", 2025, "0", "residential_secondary");
+        CalculationAggregatedIndicators indicator = new CalculationAggregatedIndicators();
+        Console.WriteLine($"Средняя стомость: {indicator.AvagePrice(spsObj)}");
+        var (r, e) = await db.GetAveragePriceCountryAsync(2024, "0", "residential_primary");
+        Console.WriteLine($"Средняя стомостьквадратного метра в России за год: {(int)r}руб.");
     }
 }

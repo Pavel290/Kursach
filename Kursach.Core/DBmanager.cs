@@ -2,6 +2,7 @@
 
 using System.Data;
 using System.Formats.Asn1;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using Microsoft.VisualBasic;
 using MySqlConnector;
@@ -10,53 +11,53 @@ public class DBmanager {
     public DBmanager(string stringConnect) {
         this.StringConnect = stringConnect;
     }
-    public async Task<List<RealEstateObject>> GetRecord(string location, int year, string quarter, string indicator) {
+    // public async Task<List<RealEstateObject>> GetRecord(string location, int year, string quarter, string indicator) {
 
-        var result = new List<RealEstateObject>();
+    //     var result = new List<RealEstateObject>();
 
-        const string sql = """
-        SELECT `id`, `location`, `price_unit`, `location_type`, `year`, `quarter`, `indicator`
-        FROM `PriceObservations`
-        WHERE `location` = @location
-          AND `year` = @year
-          AND `quarter` = @quarter
-          AND `indicator` = @indicator;
-        """;
+    //     const string sql = """
+    //     SELECT `id`, `location`, `price_unit`, `location_type`, `year`, `quarter`, `indicator`
+    //     FROM `PriceObservations`
+    //     WHERE `location` = @location
+    //       AND `year` = @year
+    //       AND `quarter` = @quarter
+    //       AND `indicator` = @indicator;
+    //     """;
 
-        await using var connection = new MySqlConnection(StringConnect);
-        await connection.OpenAsync();
+    //     await using var connection = new MySqlConnection(StringConnect);
+    //     await connection.OpenAsync();
 
-        await using var command = new MySqlCommand(sql, connection);
+    //     await using var command = new MySqlCommand(sql, connection);
 
-        command.Parameters.Add("@location", MySqlDbType.VarChar).Value = location;
-        command.Parameters.Add("@year", MySqlDbType.Int32).Value = year;
-        command.Parameters.Add("@quarter", MySqlDbType.VarChar).Value = quarter;
-        command.Parameters.Add("@indicator", MySqlDbType.VarChar).Value = indicator;
+    //     command.Parameters.Add("@location", MySqlDbType.VarChar).Value = location;
+    //     command.Parameters.Add("@year", MySqlDbType.Int32).Value = year;
+    //     command.Parameters.Add("@quarter", MySqlDbType.VarChar).Value = quarter;
+    //     command.Parameters.Add("@indicator", MySqlDbType.VarChar).Value = indicator;
 
-        await using var reader = await command.ExecuteReaderAsync();
+    //     await using var reader = await command.ExecuteReaderAsync();
 
-        int id = reader.GetOrdinal("id");
-        int locationOrdinal = reader.GetOrdinal("location");
-        int priceOrdinal = reader.GetOrdinal("price_unit");
-        int locationTypeOrdinal = reader.GetOrdinal("location_type");
-        int yearOrdinal = reader.GetOrdinal("year");
-        int quarterOrdinal = reader.GetOrdinal("quarter");
-        int indicatorOrdinal = reader.GetOrdinal("indicator");
+    //     int id = reader.GetOrdinal("id");
+    //     int locationOrdinal = reader.GetOrdinal("location");
+    //     int priceOrdinal = reader.GetOrdinal("price_unit");
+    //     int locationTypeOrdinal = reader.GetOrdinal("location_type");
+    //     int yearOrdinal = reader.GetOrdinal("year");
+    //     int quarterOrdinal = reader.GetOrdinal("quarter");
+    //     int indicatorOrdinal = reader.GetOrdinal("indicator");
 
-        while (await reader.ReadAsync()) {
-            result.Add(new RealEstateObject {
-                id = reader.GetInt32(id),
-                location = reader.GetString(locationOrdinal),
-                price_unit = reader.GetDecimal(priceOrdinal),
-                location_type = reader.GetString(locationTypeOrdinal),
-                year = yearOrdinal,
-                quarter = reader.GetString(quarterOrdinal),
-                indicator = reader.GetString(indicatorOrdinal)
-            });
-        }
+    //     while (await reader.ReadAsync()) {
+    //         result.Add(new RealEstateObject {
+    //             id = reader.GetInt32(id),
+    //             location = reader.GetString(locationOrdinal),
+    //             price_unit = reader.GetDecimal(priceOrdinal),
+    //             location_type = reader.GetString(locationTypeOrdinal),
+    //             year = yearOrdinal,
+    //             quarter = reader.GetString(quarterOrdinal),
+    //             indicator = reader.GetString(indicatorOrdinal)
+    //         });
+    //     }
 
-        return result;
-    }
+    //     return result;
+    // }
     public async Task<(bool result, string err)> SaveRecord(string location, string location_type, int year, string quarter, string indicator, decimal price_unit) {
         const string sql = "INSERT INTO priceobservations (location, location_type, year, quarter, indicator, price_unit) VALUES (@location, @location_type, @year, @quarter, @indicator, @price_unit);";
         try {
@@ -137,6 +138,101 @@ public class DBmanager {
         }
         catch (Exception ex) {
             return (false, $"Ошибка {ex.Message}");
+        }
+    }
+    public async Task<(List<RealEstateObject>, string error)> GetRecordsAsync(string location, int year, string quarter, string indicator) {
+        string quaterCondition = quarter == "0" ? "`quarter` IN (1,2,3,4)" : "`quarter` = @quarter";
+
+        var listObject = new List<RealEstateObject>();
+
+        try {
+            string sql = $"""
+        SELECT `id`, `location`, `price_unit`, `location_type`, `year`, `quarter`, `indicator`
+        FROM `PriceObservations`
+        WHERE `location` = @location
+          AND `year` = @year
+          AND `quarter` = {quaterCondition}
+          AND `indicator` = @indicator;
+        """;
+
+            await using var connection = new MySqlConnection(StringConnect);
+            await connection.OpenAsync();
+
+            await using var command = new MySqlCommand(sql, connection);
+
+            command.Parameters.Add("@location", MySqlDbType.VarChar).Value = location;
+            command.Parameters.Add("@year", MySqlDbType.Int32).Value = year;
+            command.Parameters.Add("@indicator", MySqlDbType.VarChar).Value = indicator;
+
+            if (quarter != "0") {
+                command.Parameters.Add("@quarter", MySqlDbType.VarChar).Value = quarter;
+            }
+
+            await using var reader = await command.ExecuteReaderAsync();
+
+            int id = reader.GetOrdinal("id");
+            int locationOrdinal = reader.GetOrdinal("location");
+            int priceOrdinal = reader.GetOrdinal("price_unit");
+            int locationTypeOrdinal = reader.GetOrdinal("location_type");
+            int yearOrdinal = reader.GetOrdinal("year");
+            int quarterOrdinal = reader.GetOrdinal("quarter");
+            int indicatorOrdinal = reader.GetOrdinal("indicator");
+
+            while (await reader.ReadAsync()) {
+                listObject.Add(new RealEstateObject {
+                    id = reader.GetInt32(id),
+                    location = reader.GetString(locationOrdinal),
+                    price_unit = reader.GetDecimal(priceOrdinal),
+                    location_type = reader.GetString(locationTypeOrdinal),
+                    year = yearOrdinal,
+                    quarter = reader.GetString(quarterOrdinal),
+                    indicator = reader.GetString(indicatorOrdinal)
+                });
+            }
+
+            return (listObject, string.Empty);
+        }
+        catch (MySqlException ex) {
+            return (null, $"Ошибка MySql: {ex}");
+        }
+        catch (SystemException ex) {
+            return (null, $"Ошибка: {ex}");
+        }
+    }
+
+    public async Task<(decimal?, string error)> GetAveragePriceCountryAsync(int year, string quarter, string indicator) {
+        string quaterCondition = quarter == "0" ? "`quarter` IN (1,2,3,4)" : "`quarter` = @quarter";
+
+        try {
+            string sql = $"""
+                SELECT AVG(`price_unit`)
+                FROM `PriceObservations`
+                WHERE `year` = @year
+                AND {quaterCondition}
+                AND `indicator` = @indicator;
+            """;
+
+            await using var connection = new MySqlConnection(StringConnect);
+            await connection.OpenAsync();
+
+            await using var command = new MySqlCommand(sql, connection);
+            command.Parameters.Add("@year", MySqlDbType.Int32).Value = year;
+            command.Parameters.Add("@indicator", MySqlDbType.VarChar).Value = indicator;
+
+            if (quarter != "0") {
+                command.Parameters.Add("@quarter", MySqlDbType.VarChar).Value = quarter;
+            }
+
+            object? objectAVG = await command.ExecuteScalarAsync();
+            decimal? value = objectAVG is DBNull ? null : Convert.ToDecimal(objectAVG, CultureInfo.InvariantCulture);
+
+            return (value, string.Empty);
+        }
+        catch (MySqlException ex) {
+            return (null, $"Ошибка MySql: {ex}");
+        }
+        catch (SystemException ex) {
+            return (null, $"Ошибка: {ex}");
         }
     }
 }
