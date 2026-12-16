@@ -1,0 +1,3110 @@
+From d1b2343c449cec675e3b7e8affc376bc0c979b1b Mon Sep 17 00:00:00 2001
+From: dev <dev@local>
+Date: Wed, 16 Dec 2026 20:04:28 +0000
+Subject: [PATCH] =?UTF-8?q?=D0=A4=D1=80=D0=BE=D0=BD=D1=82=D0=B5=D0=BD?=
+ =?UTF-8?q?=D0=B4=20WinForms:=20=D1=82=D0=B0=D0=B1=D0=BB=D0=B8=D1=86=D0=B0?=
+ =?UTF-8?q?,=20=D1=84=D0=B8=D0=BB=D1=8C=D1=82=D1=80=D1=8B,=20CRUD,=20?=
+ =?UTF-8?q?=D0=B8=D0=BC=D0=BF=D0=BE=D1=80=D1=82=20=D0=B8=20=D1=8D=D0=BA?=
+ =?UTF-8?q?=D1=81=D0=BF=D0=BE=D1=80=D1=82=20CSV,=20=D0=B0=D0=B3=D1=80?=
+ =?UTF-8?q?=D0=B5=D0=B3=D0=B8=D1=80=D0=BE=D0=B2=D0=B0=D0=BD=D0=BD=D1=8B?=
+ =?UTF-8?q?=D0=B5=20=D0=BF=D0=BE=D0=BA=D0=B0=D0=B7=D0=B0=D1=82=D0=B5=D0=BB?=
+ =?UTF-8?q?=D0=B8,=20=D0=B3=D1=80=D0=B0=D1=84=D0=B8=D0=BA=20GDI+,=20=D0=BF?=
+ =?UTF-8?q?=D0=BE=D0=BB=D1=8C=D0=B7=D0=BE=D0=B2=D0=B0=D1=82=D0=B5=D0=BB?=
+ =?UTF-8?q?=D1=8C=D1=81=D0=BA=D0=B8=D0=B5=20=D0=BD=D0=B0=D1=81=D1=82=D1=80?=
+ =?UTF-8?q?=D0=BE=D0=B9=D0=BA=D0=B8?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .gitignore                               |   5 +
+ Kursach.Core/DBmanager.cs                |  76 ++-
+ Kursach/Controls/ChartPanel.cs           | 233 ++++++++
+ Kursach/Form1.Designer.cs                |  38 --
+ Kursach/Form1.cs                         |   9 -
+ Kursach/Forms/RecordEditForm.Designer.cs | 229 +++++++
+ Kursach/Forms/RecordEditForm.cs          | 134 +++++
+ Kursach/Forms/SettingsForm.Designer.cs   | 309 ++++++++++
+ Kursach/Forms/SettingsForm.cs            | 103 ++++
+ Kursach/MainForm.Designer.cs             | 731 +++++++++++++++++++++++
+ Kursach/MainForm.cs                      | 625 +++++++++++++++++++
+ Kursach/Program.cs                       |  14 +-
+ Kursach/Services/AppSettings.cs          | 121 ++++
+ Kursach/Services/Catalog.cs              |  42 ++
+ Kursach/Services/ComboItem.cs            |  13 +
+ Kursach/Services/Database.cs             |  45 ++
+ Kursach/Services/Theme.cs                | 140 +++++
+ README.md                                |  52 ++
+ 18 files changed, 2861 insertions(+), 58 deletions(-)
+ create mode 100644 .gitignore
+ create mode 100644 Kursach/Controls/ChartPanel.cs
+ delete mode 100644 Kursach/Form1.Designer.cs
+ delete mode 100644 Kursach/Form1.cs
+ create mode 100644 Kursach/Forms/RecordEditForm.Designer.cs
+ create mode 100644 Kursach/Forms/RecordEditForm.cs
+ create mode 100644 Kursach/Forms/SettingsForm.Designer.cs
+ create mode 100644 Kursach/Forms/SettingsForm.cs
+ create mode 100644 Kursach/MainForm.Designer.cs
+ create mode 100644 Kursach/MainForm.cs
+ create mode 100644 Kursach/Services/AppSettings.cs
+ create mode 100644 Kursach/Services/Catalog.cs
+ create mode 100644 Kursach/Services/ComboItem.cs
+ create mode 100644 Kursach/Services/Database.cs
+ create mode 100644 Kursach/Services/Theme.cs
+ create mode 100644 README.md
+
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..bb949b3
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,5 @@
++bin/
++obj/
++.vs/
++*.user
++.env
+diff --git a/Kursach.Core/DBmanager.cs b/Kursach.Core/DBmanager.cs
+index dbff1eb..9113a99 100644
+--- a/Kursach.Core/DBmanager.cs
++++ b/Kursach.Core/DBmanager.cs
+@@ -50,7 +50,7 @@ public class DBmanager {
+     //             location = reader.GetString(locationOrdinal),
+     //             price_unit = reader.GetDecimal(priceOrdinal),
+     //             location_type = reader.GetString(locationTypeOrdinal),
+-    //             year = yearOrdinal,
++    //             year = reader.GetInt32(yearOrdinal),
+     //             quarter = reader.GetString(quarterOrdinal),
+     //             indicator = reader.GetString(indicatorOrdinal)
+     //         });
+@@ -184,7 +184,7 @@ public class DBmanager {
+                     location = reader.GetString(locationOrdinal),
+                     price_unit = reader.GetDecimal(priceOrdinal),
+                     location_type = reader.GetString(locationTypeOrdinal),
+-                    year = yearOrdinal,
++                    year = reader.GetInt32(yearOrdinal),
+                     quarter = reader.GetString(quarterOrdinal),
+                     indicator = reader.GetString(indicatorOrdinal)
+                 });
+@@ -235,4 +235,74 @@ public class DBmanager {
+             return (null, $"Ошибка: {ex}");
+         }
+     }
+-}
+\ No newline at end of file
++
++    public async Task<(List<RealEstateObject>, string error)> GetAllRecordsAsync() {
++        var listObject = new List<RealEstateObject>();
++
++        const string sql = """
++            SELECT `id`, `location`, `price_unit`, `location_type`, `year`, `quarter`, `indicator`
++            FROM `PriceObservations`
++            ORDER BY `location`, `indicator`, `year`, `quarter`;
++            """;
++
++        try {
++            await using var connection = new MySqlConnection(StringConnect);
++            await connection.OpenAsync();
++
++            await using var command = new MySqlCommand(sql, connection);
++            await using var reader = await command.ExecuteReaderAsync();
++
++            int id = reader.GetOrdinal("id");
++            int locationOrdinal = reader.GetOrdinal("location");
++            int priceOrdinal = reader.GetOrdinal("price_unit");
++            int locationTypeOrdinal = reader.GetOrdinal("location_type");
++            int yearOrdinal = reader.GetOrdinal("year");
++            int quarterOrdinal = reader.GetOrdinal("quarter");
++            int indicatorOrdinal = reader.GetOrdinal("indicator");
++
++            while (await reader.ReadAsync()) {
++                listObject.Add(new RealEstateObject {
++                    id = reader.GetInt32(id),
++                    location = reader.GetString(locationOrdinal),
++                    price_unit = reader.GetDecimal(priceOrdinal),
++                    location_type = reader.GetString(locationTypeOrdinal),
++                    year = reader.GetInt32(yearOrdinal),
++                    quarter = reader.GetString(quarterOrdinal),
++                    indicator = reader.GetString(indicatorOrdinal)
++                });
++            }
++
++            return (listObject, string.Empty);
++        }
++        catch (MySqlException ex) {
++            return (null, $"Ошибка MySql: {ex.Message}");
++        }
++        catch (SystemException ex) {
++            return (null, $"Ошибка: {ex.Message}");
++        }
++    }
++
++    public async Task<(bool result, string err)> DeleteRecordAsync(int id) {
++        const string sql = "DELETE FROM priceobservations WHERE id = @id;";
++
++        try {
++            await using var connection = new MySqlConnection(StringConnect);
++            await connection.OpenAsync();
++
++            await using var command = new MySqlCommand(sql, connection);
++            command.Parameters.AddWithValue("@id", id);
++
++            int affected = await command.ExecuteNonQueryAsync();
++            if (affected == 0) {
++                return (false, "Запись не была удалена");
++            }
++            return (true, string.Empty);
++        }
++        catch (MySqlException ex) {
++            return (false, $"Ошибка MySql: {ex.Message}");
++        }
++        catch (Exception ex) {
++            return (false, $"Ошибка: {ex.Message}");
++        }
++    }
++}
+diff --git a/Kursach/Controls/ChartPanel.cs b/Kursach/Controls/ChartPanel.cs
+new file mode 100644
+index 0000000..45ad1e9
+--- /dev/null
++++ b/Kursach/Controls/ChartPanel.cs
+@@ -0,0 +1,233 @@
++namespace Kursach.Controls;
++
++using System.ComponentModel;
++using System.Drawing.Drawing2D;
++using System.Drawing.Text;
++
++public sealed class ChartPoint {
++    public string Label { get; set; } = string.Empty;
++    public decimal Value { get; set; }
++}
++
++public sealed class ChartSeries {
++    public string Name { get; set; } = string.Empty;
++    public Color Color { get; set; } = Color.SteelBlue;
++    public List<ChartPoint> Points { get; set; } = new();
++}
++
++public class ChartPanel : Control {
++    private readonly List<ChartSeries> series = new();
++    private readonly List<string> labels = new();
++    private string title = string.Empty;
++    private string emptyText = "Нет данных для построения графика";
++
++    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
++    public Color BackFill { get; set; } = Color.White;
++    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
++    public Color TextColor { get; set; } = Color.FromArgb(0x1E, 0x1E, 0x1E);
++    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
++    public Color AxisColor { get; set; } = Color.FromArgb(0x8A, 0x93, 0xA0);
++    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
++    public Color GridColor { get; set; } = Color.FromArgb(0xDD, 0xE3, 0xEC);
++
++    public ChartPanel() {
++        DoubleBuffered = true;
++        ResizeRedraw = true;
++        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
++    }
++
++    public void ShowSeries(string chartTitle, IEnumerable<ChartSeries> chartSeries) {
++        title = chartTitle;
++        series.Clear();
++        labels.Clear();
++
++        foreach (var item in chartSeries) {
++            if (item.Points.Count == 0) {
++                continue;
++            }
++            series.Add(item);
++            foreach (var point in item.Points) {
++                if (!labels.Contains(point.Label)) {
++                    labels.Add(point.Label);
++                }
++            }
++        }
++
++        labels.Sort(CompareLabels);
++        Invalidate();
++    }
++
++    public void ShowEmpty(string chartTitle, string message) {
++        title = chartTitle;
++        emptyText = message;
++        series.Clear();
++        labels.Clear();
++        Invalidate();
++    }
++
++    private static int CompareLabels(string left, string right) {
++        return ParseLabel(left).CompareTo(ParseLabel(right));
++    }
++
++    private static int ParseLabel(string label) {
++        var parts = label.Split('Q');
++        if (parts.Length == 2
++            && int.TryParse(parts[0].Trim(), out int year)
++            && int.TryParse(parts[1].Trim(), out int quarter)) {
++            return year * 10 + quarter;
++        }
++        return 0;
++    }
++
++    protected override void OnPaint(PaintEventArgs e) {
++        base.OnPaint(e);
++
++        Graphics g = e.Graphics;
++        g.SmoothingMode = SmoothingMode.AntiAlias;
++        g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
++        g.Clear(BackFill);
++
++        using var titleFont = new Font("Segoe UI", 10f, FontStyle.Bold);
++        using var textFont = new Font("Segoe UI", 8.5f);
++        using var textBrush = new SolidBrush(TextColor);
++        using var axisPen = new Pen(AxisColor, 1f);
++        using var gridPen = new Pen(GridColor, 1f) { DashStyle = DashStyle.Dot };
++
++        g.DrawString(title, titleFont, textBrush, new RectangleF(10, 6, Math.Max(10, Width - 20), 24));
++
++        if (series.Count == 0 || labels.Count == 0) {
++            using var emptyFormat = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
++            g.DrawString(emptyText, textFont, textBrush, new RectangleF(0, 0, Width, Height), emptyFormat);
++            return;
++        }
++
++        float left = 74f;
++        float right = 16f;
++        float top = 40f;
++        float bottom = 58f;
++        var plot = new RectangleF(left, top, Width - left - right, Height - top - bottom);
++
++        if (plot.Width < 40f || plot.Height < 40f) {
++            return;
++        }
++
++        decimal min = decimal.MaxValue;
++        decimal max = decimal.MinValue;
++        foreach (var item in series) {
++            foreach (var point in item.Points) {
++                min = Math.Min(min, point.Value);
++                max = Math.Max(max, point.Value);
++            }
++        }
++
++        if (min == max) {
++            if (min == 0m) {
++                max = 1m;
++            }
++            else {
++                decimal delta = Math.Abs(min) * 0.1m;
++                max = max + delta;
++                min = Math.Max(0m, min - delta);
++            }
++        }
++        else {
++            decimal padding = (max - min) * 0.08m;
++            max += padding;
++            min = Math.Max(0m, min - padding);
++        }
++
++        decimal range = max - min;
++        if (range <= 0m) {
++            range = 1m;
++        }
++
++        const int ticks = 5;
++        for (int i = 0; i <= ticks; i++) {
++            decimal value = min + range * i / ticks;
++            float y = plot.Bottom - (float)((value - min) / range) * plot.Height;
++            g.DrawLine(gridPen, plot.Left, y, plot.Right, y);
++
++            string text = decimal.Round(value, 0).ToString("N0");
++            SizeF size = g.MeasureString(text, textFont);
++            g.DrawString(text, textFont, textBrush, plot.Left - size.Width - 6f, y - size.Height / 2f);
++        }
++
++        g.DrawLine(axisPen, plot.Left, plot.Top, plot.Left, plot.Bottom);
++        g.DrawLine(axisPen, plot.Left, plot.Bottom, plot.Right, plot.Bottom);
++
++        int count = labels.Count;
++        int step = count > 12 ? 2 : 1;
++
++        for (int i = 0; i < count; i += step) {
++            float x = GetX(i, count, plot);
++
++            GraphicsState state = g.Save();
++            g.TranslateTransform(x, plot.Bottom + 6f);
++            g.RotateTransform(-45f);
++            g.DrawString(labels[i], textFont, textBrush, -4f, 0f);
++            g.Restore(state);
++        }
++
++        foreach (var item in series) {
++            var points = new List<PointF>();
++
++            foreach (var point in item.Points) {
++                int index = labels.IndexOf(point.Label);
++                if (index < 0) {
++                    continue;
++                }
++
++                float x = GetX(index, count, plot);
++                float y = plot.Bottom - (float)((point.Value - min) / range) * plot.Height;
++                points.Add(new PointF(x, y));
++            }
++
++            if (points.Count == 0) {
++                continue;
++            }
++
++            points.Sort((a, b) => a.X.CompareTo(b.X));
++
++            using var pen = new Pen(item.Color, 2f);
++            using var brush = new SolidBrush(item.Color);
++
++            if (points.Count > 1) {
++                g.DrawLines(pen, points.ToArray());
++            }
++
++            foreach (var point in points) {
++                g.FillEllipse(brush, point.X - 3.5f, point.Y - 3.5f, 7f, 7f);
++            }
++        }
++
++        DrawLegend(g, textFont, textBrush);
++    }
++
++    private static float GetX(int index, int count, RectangleF plot) {
++        if (count <= 1) {
++            return plot.Left + plot.Width / 2f;
++        }
++        return plot.Left + (float)index / (count - 1) * plot.Width;
++    }
++
++    private void DrawLegend(Graphics g, Font font, Brush textBrush) {
++        if (series.Count <= 1) {
++            return;
++        }
++
++        float width = 0f;
++        foreach (var item in series) {
++            width += 16f + g.MeasureString(item.Name, font).Width + 12f;
++        }
++
++        float startX = Math.Max(10f, Width - 14f - width);
++        float y = 10f;
++
++        foreach (var item in series) {
++            using var brush = new SolidBrush(item.Color);
++            g.FillRectangle(brush, startX, y + 3f, 10f, 10f);
++            g.DrawString(item.Name, font, textBrush, startX + 14f, y);
++            startX += 16f + g.MeasureString(item.Name, font).Width + 12f;
++        }
++    }
++}
+diff --git a/Kursach/Form1.Designer.cs b/Kursach/Form1.Designer.cs
+deleted file mode 100644
+index c4cd536..0000000
+--- a/Kursach/Form1.Designer.cs
++++ /dev/null
+@@ -1,38 +0,0 @@
+-﻿namespace Kursach;
+-
+-partial class Form1
+-{
+-    /// <summary>
+-    ///  Required designer variable.
+-    /// </summary>
+-    private System.ComponentModel.IContainer components = null;
+-
+-    /// <summary>
+-    ///  Clean up any resources being used.
+-    /// </summary>
+-    /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+-    protected override void Dispose(bool disposing)
+-    {
+-        if (disposing && (components != null))
+-        {
+-            components.Dispose();
+-        }
+-        base.Dispose(disposing);
+-    }
+-
+-    #region Windows Form Designer generated code
+-
+-    /// <summary>
+-    ///  Required method for Designer support - do not modify
+-    ///  the contents of this method with the code editor.
+-    /// </summary>
+-    private void InitializeComponent()
+-    {
+-        components = new System.ComponentModel.Container();
+-        AutoScaleMode = AutoScaleMode.Font;
+-        ClientSize = new Size(800, 450);
+-        Text = "Form1";
+-    }
+-
+-    #endregion
+-}
+diff --git a/Kursach/Form1.cs b/Kursach/Form1.cs
+deleted file mode 100644
+index 884e7e6..0000000
+--- a/Kursach/Form1.cs
++++ /dev/null
+@@ -1,9 +0,0 @@
+-namespace Kursach;
+-
+-public partial class Form1 : Form
+-{
+-    public Form1()
+-    {
+-        InitializeComponent();
+-    }
+-}
+diff --git a/Kursach/Forms/RecordEditForm.Designer.cs b/Kursach/Forms/RecordEditForm.Designer.cs
+new file mode 100644
+index 0000000..3637f42
+--- /dev/null
++++ b/Kursach/Forms/RecordEditForm.Designer.cs
+@@ -0,0 +1,229 @@
++#nullable enable
++
++namespace Kursach.Forms;
++
++partial class RecordEditForm
++{
++    private System.ComponentModel.IContainer? components = null;
++
++    protected override void Dispose(bool disposing)
++    {
++        if (disposing && (components != null))
++        {
++            components.Dispose();
++        }
++        base.Dispose(disposing);
++    }
++
++    #region Windows Form Designer generated code
++
++    private void InitializeComponent()
++    {
++        lblLocation = new Label();
++        cbLocation = new ComboBox();
++        lblType = new Label();
++        cbType = new ComboBox();
++        lblIndicator = new Label();
++        cbIndicator = new ComboBox();
++        lblYear = new Label();
++        numYear = new NumericUpDown();
++        lblQuarter = new Label();
++        cbQuarter = new ComboBox();
++        lblPrice = new Label();
++        numPrice = new NumericUpDown();
++        btnOk = new Button();
++        btnCancel = new Button();
++        lblNote = new Label();
++        ((System.ComponentModel.ISupportInitialize)numYear).BeginInit();
++        ((System.ComponentModel.ISupportInitialize)numPrice).BeginInit();
++        SuspendLayout();
++        //
++        // lblLocation
++        //
++        lblLocation.AutoSize = true;
++        lblLocation.Location = new Point(18, 22);
++        lblLocation.Name = "lblLocation";
++        lblLocation.Size = new Size(60, 15);
++        lblLocation.TabIndex = 0;
++        lblLocation.Text = "Локация:";
++        //
++        // cbLocation
++        //
++        cbLocation.FormattingEnabled = true;
++        cbLocation.Location = new Point(190, 18);
++        cbLocation.Name = "cbLocation";
++        cbLocation.Size = new Size(250, 23);
++        cbLocation.TabIndex = 1;
++        //
++        // lblType
++        //
++        lblType.AutoSize = true;
++        lblType.Location = new Point(18, 58);
++        lblType.Name = "lblType";
++        lblType.Size = new Size(31, 15);
++        lblType.TabIndex = 2;
++        lblType.Text = "Тип:";
++        //
++        // cbType
++        //
++        cbType.FormattingEnabled = true;
++        cbType.Location = new Point(190, 54);
++        cbType.Name = "cbType";
++        cbType.Size = new Size(250, 23);
++        cbType.TabIndex = 3;
++        //
++        // lblIndicator
++        //
++        lblIndicator.AutoSize = true;
++        lblIndicator.Location = new Point(18, 94);
++        lblIndicator.Name = "lblIndicator";
++        lblIndicator.Size = new Size(77, 15);
++        lblIndicator.TabIndex = 4;
++        lblIndicator.Text = "Категория:";
++        //
++        // cbIndicator
++        //
++        cbIndicator.DropDownStyle = ComboBoxStyle.DropDownList;
++        cbIndicator.FormattingEnabled = true;
++        cbIndicator.Location = new Point(190, 90);
++        cbIndicator.Name = "cbIndicator";
++        cbIndicator.Size = new Size(250, 23);
++        cbIndicator.TabIndex = 5;
++        //
++        // lblYear
++        //
++        lblYear.AutoSize = true;
++        lblYear.Location = new Point(18, 130);
++        lblYear.Name = "lblYear";
++        lblYear.Size = new Size(29, 15);
++        lblYear.TabIndex = 6;
++        lblYear.Text = "Год:";
++        //
++        // numYear
++        //
++        numYear.Location = new Point(190, 126);
++        numYear.Maximum = new decimal(new int[] { 2100, 0, 0, 0 });
++        numYear.Minimum = new decimal(new int[] { 2000, 0, 0, 0 });
++        numYear.Name = "numYear";
++        numYear.Size = new Size(110, 23);
++        numYear.TabIndex = 7;
++        numYear.Value = new decimal(new int[] { 2025, 0, 0, 0 });
++        //
++        // lblQuarter
++        //
++        lblQuarter.AutoSize = true;
++        lblQuarter.Location = new Point(18, 166);
++        lblQuarter.Name = "lblQuarter";
++        lblQuarter.Size = new Size(55, 15);
++        lblQuarter.TabIndex = 8;
++        lblQuarter.Text = "Квартал:";
++        //
++        // cbQuarter
++        //
++        cbQuarter.DropDownStyle = ComboBoxStyle.DropDownList;
++        cbQuarter.FormattingEnabled = true;
++        cbQuarter.Location = new Point(190, 162);
++        cbQuarter.Name = "cbQuarter";
++        cbQuarter.Size = new Size(110, 23);
++        cbQuarter.TabIndex = 9;
++        //
++        // lblPrice
++        //
++        lblPrice.AutoSize = true;
++        lblPrice.Location = new Point(18, 202);
++        lblPrice.Name = "lblPrice";
++        lblPrice.Size = new Size(110, 15);
++        lblPrice.TabIndex = 10;
++        lblPrice.Text = "Цена, руб. за ед.:";
++        //
++        // numPrice
++        //
++        numPrice.DecimalPlaces = 2;
++        numPrice.Increment = new decimal(new int[] { 100, 0, 0, 0 });
++        numPrice.Location = new Point(190, 198);
++        numPrice.Maximum = new decimal(new int[] { 1000000000, 0, 0, 0 });
++        numPrice.Name = "numPrice";
++        numPrice.Size = new Size(250, 23);
++        numPrice.TabIndex = 11;
++        numPrice.ThousandsSeparator = true;
++        //
++        // btnOk
++        //
++        btnOk.Location = new Point(250, 250);
++        btnOk.Name = "btnOk";
++        btnOk.Size = new Size(92, 30);
++        btnOk.TabIndex = 13;
++        btnOk.Text = "Сохранить";
++        btnOk.UseVisualStyleBackColor = false;
++        //
++        // btnCancel
++        //
++        btnCancel.DialogResult = DialogResult.Cancel;
++        btnCancel.Location = new Point(348, 250);
++        btnCancel.Name = "btnCancel";
++        btnCancel.Size = new Size(92, 30);
++        btnCancel.TabIndex = 14;
++        btnCancel.Text = "Отмена";
++        btnCancel.UseVisualStyleBackColor = false;
++        //
++        // lblNote
++        //
++        lblNote.AutoSize = true;
++        lblNote.Location = new Point(18, 232);
++        lblNote.Name = "lblNote";
++        lblNote.Size = new Size(130, 15);
++        lblNote.TabIndex = 12;
++        lblNote.Text = "Поля обязательны для заполнения";
++        //
++        // RecordEditForm
++        //
++        AcceptButton = btnOk;
++        AutoScaleMode = AutoScaleMode.Font;
++        CancelButton = btnCancel;
++        ClientSize = new Size(460, 296);
++        Controls.Add(lblNote);
++        Controls.Add(btnCancel);
++        Controls.Add(btnOk);
++        Controls.Add(numPrice);
++        Controls.Add(lblPrice);
++        Controls.Add(cbQuarter);
++        Controls.Add(lblQuarter);
++        Controls.Add(numYear);
++        Controls.Add(lblYear);
++        Controls.Add(cbIndicator);
++        Controls.Add(lblIndicator);
++        Controls.Add(cbType);
++        Controls.Add(lblType);
++        Controls.Add(cbLocation);
++        Controls.Add(lblLocation);
++        FormBorderStyle = FormBorderStyle.FixedDialog;
++        MaximizeBox = false;
++        MinimizeBox = false;
++        Name = "RecordEditForm";
++        ShowInTaskbar = false;
++        StartPosition = FormStartPosition.CenterParent;
++        Text = "Запись";
++        ((System.ComponentModel.ISupportInitialize)numYear).EndInit();
++        ((System.ComponentModel.ISupportInitialize)numPrice).EndInit();
++        ResumeLayout(false);
++        PerformLayout();
++    }
++
++    #endregion
++
++    private Label lblLocation = null!;
++    private ComboBox cbLocation = null!;
++    private Label lblType = null!;
++    private ComboBox cbType = null!;
++    private Label lblIndicator = null!;
++    private ComboBox cbIndicator = null!;
++    private Label lblYear = null!;
++    private NumericUpDown numYear = null!;
++    private Label lblQuarter = null!;
++    private ComboBox cbQuarter = null!;
++    private Label lblPrice = null!;
++    private NumericUpDown numPrice = null!;
++    private Button btnOk = null!;
++    private Button btnCancel = null!;
++    private Label lblNote = null!;
++}
+diff --git a/Kursach/Forms/RecordEditForm.cs b/Kursach/Forms/RecordEditForm.cs
+new file mode 100644
+index 0000000..78b4a6d
+--- /dev/null
++++ b/Kursach/Forms/RecordEditForm.cs
+@@ -0,0 +1,134 @@
++namespace Kursach.Forms;
++
++using Kursach.Core;
++using Kursach.Services;
++
++public partial class RecordEditForm : Form {
++    private readonly RealEstateObject? existing;
++    private readonly List<string> locations;
++    private readonly List<string> types;
++    private readonly AppSettings settings;
++
++    public RealEstateObject? Result { get; private set; }
++
++    public RecordEditForm(RealEstateObject? existing, IEnumerable<string> locations, IEnumerable<string> types, AppSettings settings) {
++        this.existing = existing;
++        this.locations = locations.ToList();
++        this.types = types.ToList();
++        this.settings = settings;
++
++        InitializeComponent();
++        btnOk.Click += BtnOk_Click;
++        Text = existing is null ? "Новая запись" : $"Изменение записи №{existing.id}";
++    }
++
++    protected override void OnLoad(EventArgs e) {
++        base.OnLoad(e);
++
++        Theme.Apply(this, settings.IsDark);
++
++        cbLocation.Items.AddRange(locations.Cast<object>().ToArray());
++        cbType.Items.AddRange(types.Cast<object>().ToArray());
++
++        cbIndicator.Items.Add(new ComboItem("Не выбрано", "0"));
++        foreach (var indicator in Catalog.Indicators) {
++            cbIndicator.Items.Add(new ComboItem(indicator.Title, indicator.Code));
++        }
++
++        cbQuarter.Items.Add(new ComboItem("1 квартал", "1"));
++        cbQuarter.Items.Add(new ComboItem("2 квартал", "2"));
++        cbQuarter.Items.Add(new ComboItem("3 квартал", "3"));
++        cbQuarter.Items.Add(new ComboItem("4 квартал", "4"));
++
++        if (existing is null) {
++            cbLocation.Text = locations.FirstOrDefault() ?? string.Empty;
++            cbType.Text = types.FirstOrDefault() ?? string.Empty;
++            cbIndicator.SelectedIndex = 1;
++            numYear.Value = ClampYear(settings.DefaultYear);
++            cbQuarter.SelectedIndex = settings.DefaultQuarter is >= 1 and <= 4
++                ? settings.DefaultQuarter - 1
++                : 0;
++            numPrice.Value = 0m;
++        }
++        else {
++            cbLocation.Text = existing.location;
++            cbType.Text = existing.location_type;
++            SelectIndicator(existing.indicator);
++            numYear.Value = ClampYear(existing.year);
++            SelectQuarter(existing.quarter);
++            numPrice.Value = Math.Min(Math.Max(existing.price_unit, numPrice.Minimum), numPrice.Maximum);
++        }
++
++        ActiveControl = cbLocation;
++    }
++
++    private decimal ClampYear(int year) {
++        return Math.Min(Math.Max(year, 2000), 2100);
++    }
++
++    private void SelectIndicator(string code) {
++        for (int i = 0; i < cbIndicator.Items.Count; i++) {
++            if (cbIndicator.Items[i] is ComboItem item && item.Value == code) {
++                cbIndicator.SelectedIndex = i;
++                return;
++            }
++        }
++        cbIndicator.SelectedIndex = 0;
++    }
++
++    private void SelectQuarter(string quarter) {
++        for (int i = 0; i < cbQuarter.Items.Count; i++) {
++            if (cbQuarter.Items[i] is ComboItem item && item.Value == quarter) {
++                cbQuarter.SelectedIndex = i;
++                return;
++            }
++        }
++        cbQuarter.SelectedIndex = 0;
++    }
++
++    private void BtnOk_Click(object? sender, EventArgs e) {
++        string location = cbLocation.Text.Trim();
++        if (location.Length == 0) {
++            Fail("Укажите локацию.", cbLocation);
++            return;
++        }
++
++        string type = cbType.Text.Trim();
++        if (type.Length == 0) {
++            Fail("Укажите тип населённого пункта.", cbType);
++            return;
++        }
++
++        string indicator = cbIndicator.SelectedItem is ComboItem indicatorItem ? indicatorItem.Value : "0";
++        if (indicator == "0") {
++            Fail("Выберите категорию недвижимости.", cbIndicator);
++            return;
++        }
++
++        string quarter = cbQuarter.SelectedItem is ComboItem quarterItem ? quarterItem.Value : "1";
++        decimal price = Math.Round(numPrice.Value, 2);
++
++        if (price <= 0m) {
++            Fail("Цена должна быть больше нуля.", numPrice);
++            return;
++        }
++
++        Result = new RealEstateObject {
++            id = existing?.id ?? 0,
++            location = location,
++            location_type = type,
++            year = (int)numYear.Value,
++            quarter = quarter,
++            indicator = indicator,
++            price_unit = price
++        };
++
++        DialogResult = DialogResult.OK;
++        Close();
++    }
++
++    private void Fail(string message, Control focus) {
++        MessageBox.Show(this, message, "Проверка данных", MessageBoxButtons.OK, MessageBoxIcon.Warning);
++        focus.Focus();
++    }
++}
+diff --git a/Kursach/Forms/SettingsForm.Designer.cs b/Kursach/Forms/SettingsForm.Designer.cs
+new file mode 100644
+index 0000000..3a7b91e
+--- /dev/null
++++ b/Kursach/Forms/SettingsForm.Designer.cs
+@@ -0,0 +1,309 @@
++#nullable enable
++
++namespace Kursach.Forms;
++
++partial class SettingsForm
++{
++    private System.ComponentModel.IContainer? components = null;
++
++    protected override void Dispose(bool disposing)
++    {
++        if (disposing && (components != null))
++        {
++            components.Dispose();
++        }
++        base.Dispose(disposing);
++    }
++
++    #region Windows Form Designer generated code
++
++    private void InitializeComponent()
++    {
++        lblTheme = new Label();
++        cbTheme = new ComboBox();
++        lblFontSize = new Label();
++        numFontSize = new NumericUpDown();
++        lblDecimals = new Label();
++        numDecimals = new NumericUpDown();
++        chkThousands = new CheckBox();
++        chkShowId = new CheckBox();
++        chkConfirmDelete = new CheckBox();
++        chkShowChart = new CheckBox();
++        chkAutoLoad = new CheckBox();
++        lblDefaultYear = new Label();
++        numDefaultYear = new NumericUpDown();
++        lblDefaultQuarter = new Label();
++        cbDefaultQuarter = new ComboBox();
++        lblChartColor = new Label();
++        btnChartColor = new Button();
++        panelColor = new Panel();
++        btnOk = new Button();
++        btnCancel = new Button();
++        btnDefault = new Button();
++        ((System.ComponentModel.ISupportInitialize)numFontSize).BeginInit();
++        ((System.ComponentModel.ISupportInitialize)numDecimals).BeginInit();
++        ((System.ComponentModel.ISupportInitialize)numDefaultYear).BeginInit();
++        SuspendLayout();
++        //
++        // lblTheme
++        //
++        lblTheme.AutoSize = true;
++        lblTheme.Location = new Point(18, 22);
++        lblTheme.Name = "lblTheme";
++        lblTheme.Size = new Size(92, 15);
++        lblTheme.TabIndex = 0;
++        lblTheme.Text = "Тема оформления:";
++        //
++        // cbTheme
++        //
++        cbTheme.DropDownStyle = ComboBoxStyle.DropDownList;
++        cbTheme.FormattingEnabled = true;
++        cbTheme.Location = new Point(230, 18);
++        cbTheme.Name = "cbTheme";
++        cbTheme.Size = new Size(200, 23);
++        cbTheme.TabIndex = 1;
++        //
++        // lblFontSize
++        //
++        lblFontSize.AutoSize = true;
++        lblFontSize.Location = new Point(18, 58);
++        lblFontSize.Name = "lblFontSize";
++        lblFontSize.Size = new Size(120, 15);
++        lblFontSize.TabIndex = 2;
++        lblFontSize.Text = "Размер шрифта таблицы:";
++        //
++        // numFontSize
++        //
++        numFontSize.DecimalPlaces = 1;
++        numFontSize.Increment = new decimal(new int[] { 5, 0, 0, 65536 });
++        numFontSize.Location = new Point(230, 54);
++        numFontSize.Maximum = new decimal(new int[] { 18, 0, 0, 0 });
++        numFontSize.Minimum = new decimal(new int[] { 7, 0, 0, 0 });
++        numFontSize.Name = "numFontSize";
++        numFontSize.Size = new Size(90, 23);
++        numFontSize.TabIndex = 3;
++        numFontSize.Value = new decimal(new int[] { 10, 0, 0, 0 });
++        //
++        // lblDecimals
++        //
++        lblDecimals.AutoSize = true;
++        lblDecimals.Location = new Point(18, 94);
++        lblDecimals.Name = "lblDecimals";
++        lblDecimals.Size = new Size(160, 15);
++        lblDecimals.TabIndex = 4;
++        lblDecimals.Text = "Знаков после запятой в цене:";
++        //
++        // numDecimals
++        //
++        numDecimals.Location = new Point(230, 90);
++        numDecimals.Maximum = new decimal(new int[] { 3, 0, 0, 0 });
++        numDecimals.Name = "numDecimals";
++        numDecimals.Size = new Size(90, 23);
++        numDecimals.TabIndex = 5;
++        //
++        // chkThousands
++        //
++        chkThousands.AutoSize = true;
++        chkThousands.Location = new Point(230, 124);
++        chkThousands.Name = "chkThousands";
++        chkThousands.Size = new Size(220, 19);
++        chkThousands.TabIndex = 6;
++        chkThousands.Text = "Разделять разряды цены пробелом";
++        chkThousands.UseVisualStyleBackColor = false;
++        //
++        // chkShowId
++        //
++        chkShowId.AutoSize = true;
++        chkShowId.Location = new Point(230, 150);
++        chkShowId.Name = "chkShowId";
++        chkShowId.Size = new Size(200, 19);
++        chkShowId.TabIndex = 7;
++        chkShowId.Text = "Показывать столбец ID";
++        chkShowId.UseVisualStyleBackColor = false;
++        //
++        // chkConfirmDelete
++        //
++        chkConfirmDelete.AutoSize = true;
++        chkConfirmDelete.Location = new Point(230, 176);
++        chkConfirmDelete.Name = "chkConfirmDelete";
++        chkConfirmDelete.Size = new Size(220, 19);
++        chkConfirmDelete.TabIndex = 8;
++        chkConfirmDelete.Text = "Спрашивать подтверждение удаления";
++        chkConfirmDelete.UseVisualStyleBackColor = false;
++        //
++        // chkShowChart
++        //
++        chkShowChart.AutoSize = true;
++        chkShowChart.Location = new Point(230, 202);
++        chkShowChart.Name = "chkShowChart";
++        chkShowChart.Size = new Size(190, 19);
++        chkShowChart.TabIndex = 9;
++        chkShowChart.Text = "Показывать график цены";
++        chkShowChart.UseVisualStyleBackColor = false;
++        //
++        // chkAutoLoad
++        //
++        chkAutoLoad.AutoSize = true;
++        chkAutoLoad.Location = new Point(230, 228);
++        chkAutoLoad.Name = "chkAutoLoad";
++        chkAutoLoad.Size = new Size(220, 19);
++        chkAutoLoad.TabIndex = 10;
++        chkAutoLoad.Text = "Загружать данные при запуске";
++        chkAutoLoad.UseVisualStyleBackColor = false;
++        //
++        // lblDefaultYear
++        //
++        lblDefaultYear.AutoSize = true;
++        lblDefaultYear.Location = new Point(18, 264);
++        lblDefaultYear.Name = "lblDefaultYear";
++        lblDefaultYear.Size = new Size(150, 15);
++        lblDefaultYear.TabIndex = 11;
++        lblDefaultYear.Text = "Год фильтра по умолчанию:";
++        //
++        // numDefaultYear
++        //
++        numDefaultYear.Location = new Point(230, 260);
++        numDefaultYear.Maximum = new decimal(new int[] { 2100, 0, 0, 0 });
++        numDefaultYear.Minimum = new decimal(new int[] { 2000, 0, 0, 0 });
++        numDefaultYear.Name = "numDefaultYear";
++        numDefaultYear.Size = new Size(90, 23);
++        numDefaultYear.TabIndex = 12;
++        numDefaultYear.Value = new decimal(new int[] { 2025, 0, 0, 0 });
++        //
++        // lblDefaultQuarter
++        //
++        lblDefaultQuarter.AutoSize = true;
++        lblDefaultQuarter.Location = new Point(18, 300);
++        lblDefaultQuarter.Name = "lblDefaultQuarter";
++        lblDefaultQuarter.Size = new Size(160, 15);
++        lblDefaultQuarter.TabIndex = 13;
++        lblDefaultQuarter.Text = "Квартал фильтра по умолчанию:";
++        //
++        // cbDefaultQuarter
++        //
++        cbDefaultQuarter.DropDownStyle = ComboBoxStyle.DropDownList;
++        cbDefaultQuarter.FormattingEnabled = true;
++        cbDefaultQuarter.Location = new Point(230, 296);
++        cbDefaultQuarter.Name = "cbDefaultQuarter";
++        cbDefaultQuarter.Size = new Size(150, 23);
++        cbDefaultQuarter.TabIndex = 14;
++        //
++        // lblChartColor
++        //
++        lblChartColor.AutoSize = true;
++        lblChartColor.Location = new Point(18, 336);
++        lblChartColor.Name = "lblChartColor";
++        lblChartColor.Size = new Size(130, 15);
++        lblChartColor.TabIndex = 15;
++        lblChartColor.Text = "Цвет линий графика:";
++        //
++        // btnChartColor
++        //
++        btnChartColor.Location = new Point(230, 332);
++        btnChartColor.Name = "btnChartColor";
++        btnChartColor.Size = new Size(120, 28);
++        btnChartColor.TabIndex = 16;
++        btnChartColor.Text = "Выбрать цвет...";
++        btnChartColor.UseVisualStyleBackColor = false;
++        //
++        // panelColor
++        //
++        panelColor.BorderStyle = BorderStyle.FixedSingle;
++        panelColor.Location = new Point(360, 332);
++        panelColor.Name = "panelColor";
++        panelColor.Size = new Size(70, 28);
++        panelColor.TabIndex = 17;
++        //
++        // btnOk
++        //
++        btnOk.Location = new Point(250, 388);
++        btnOk.Name = "btnOk";
++        btnOk.Size = new Size(92, 30);
++        btnOk.TabIndex = 19;
++        btnOk.Text = "Сохранить";
++        btnOk.UseVisualStyleBackColor = false;
++        //
++        // btnCancel
++        //
++        btnCancel.DialogResult = DialogResult.Cancel;
++        btnCancel.Location = new Point(348, 388);
++        btnCancel.Name = "btnCancel";
++        btnCancel.Size = new Size(92, 30);
++        btnCancel.TabIndex = 20;
++        btnCancel.Text = "Отмена";
++        btnCancel.UseVisualStyleBackColor = false;
++        //
++        // btnDefault
++        //
++        btnDefault.Location = new Point(18, 388);
++        btnDefault.Name = "btnDefault";
++        btnDefault.Size = new Size(140, 30);
++        btnDefault.TabIndex = 18;
++        btnDefault.Text = "По умолчанию";
++        btnDefault.UseVisualStyleBackColor = false;
++        //
++        // SettingsForm
++        //
++        AcceptButton = btnOk;
++        AutoScaleMode = AutoScaleMode.Font;
++        CancelButton = btnCancel;
++        ClientSize = new Size(460, 436);
++        Controls.Add(btnDefault);
++        Controls.Add(btnCancel);
++        Controls.Add(btnOk);
++        Controls.Add(panelColor);
++        Controls.Add(btnChartColor);
++        Controls.Add(lblChartColor);
++        Controls.Add(cbDefaultQuarter);
++        Controls.Add(lblDefaultQuarter);
++        Controls.Add(numDefaultYear);
++        Controls.Add(lblDefaultYear);
++        Controls.Add(chkAutoLoad);
++        Controls.Add(chkShowChart);
++        Controls.Add(chkConfirmDelete);
++        Controls.Add(chkShowId);
++        Controls.Add(chkThousands);
++        Controls.Add(numDecimals);
++        Controls.Add(lblDecimals);
++        Controls.Add(numFontSize);
++        Controls.Add(lblFontSize);
++        Controls.Add(cbTheme);
++        Controls.Add(lblTheme);
++        FormBorderStyle = FormBorderStyle.FixedDialog;
++        MaximizeBox = false;
++        MinimizeBox = false;
++        Name = "SettingsForm";
++        ShowInTaskbar = false;
++        StartPosition = FormStartPosition.CenterParent;
++        Text = "Пользовательские настройки";
++        ((System.ComponentModel.ISupportInitialize)numFontSize).EndInit();
++        ((System.ComponentModel.ISupportInitialize)numDecimals).EndInit();
++        ((System.ComponentModel.ISupportInitialize)numDefaultYear).EndInit();
++        ResumeLayout(false);
++        PerformLayout();
++    }
++
++    #endregion
++
++    private Label lblTheme = null!;
++    private ComboBox cbTheme = null!;
++    private Label lblFontSize = null!;
++    private NumericUpDown numFontSize = null!;
++    private Label lblDecimals = null!;
++    private NumericUpDown numDecimals = null!;
++    private CheckBox chkThousands = null!;
++    private CheckBox chkShowId = null!;
++    private CheckBox chkConfirmDelete = null!;
++    private CheckBox chkShowChart = null!;
++    private CheckBox chkAutoLoad = null!;
++    private Label lblDefaultYear = null!;
++    private NumericUpDown numDefaultYear = null!;
++    private Label lblDefaultQuarter = null!;
++    private ComboBox cbDefaultQuarter = null!;
++    private Label lblChartColor = null!;
++    private Button btnChartColor = null!;
++    private Panel panelColor = null!;
++    private Button btnOk = null!;
++    private Button btnCancel = null!;
++    private Button btnDefault = null!;
++}
+diff --git a/Kursach/Forms/SettingsForm.cs b/Kursach/Forms/SettingsForm.cs
+new file mode 100644
+index 0000000..a4a4e35
+--- /dev/null
++++ b/Kursach/Forms/SettingsForm.cs
+@@ -0,0 +1,103 @@
++namespace Kursach.Forms;
++
++using Kursach.Services;
++
++public partial class SettingsForm : Form {
++    private readonly AppSettings draft;
++
++    public AppSettings? Result { get; private set; }
++
++    public SettingsForm(AppSettings current) {
++        draft = current.Clone();
++        InitializeComponent();
++        btnOk.Click += BtnOk_Click;
++        btnChartColor.Click += BtnChartColor_Click;
++        btnDefault.Click += BtnDefault_Click;
++    }
++
++    protected override void OnLoad(EventArgs e) {
++        base.OnLoad(e);
++
++        cbTheme.Items.Add(new ComboItem("Светлая", "light"));
++        cbTheme.Items.Add(new ComboItem("Тёмная", "dark"));
++
++        cbDefaultQuarter.Items.Add(new ComboItem("Все кварталы", "0"));
++        cbDefaultQuarter.Items.Add(new ComboItem("1 квартал", "1"));
++        cbDefaultQuarter.Items.Add(new ComboItem("2 квартал", "2"));
++        cbDefaultQuarter.Items.Add(new ComboItem("3 квартал", "3"));
++        cbDefaultQuarter.Items.Add(new ComboItem("4 квартал", "4"));
++
++        Theme.Apply(this, draft.IsDark);
++        LoadDraft();
++    }
++
++    private void LoadDraft() {
++        SelectValue(cbTheme, draft.IsDark ? "dark" : "light");
++        numFontSize.Value = Math.Min(Math.Max((decimal)draft.TableFontSize, numFontSize.Minimum), numFontSize.Maximum);
++        numDecimals.Value = Math.Min(Math.Max(draft.DecimalPlaces, 0), 3);
++        chkThousands.Checked = draft.UseThousandsSeparator;
++        chkShowId.Checked = draft.ShowIdColumn;
++        chkConfirmDelete.Checked = draft.ConfirmDelete;
++        chkShowChart.Checked = draft.ShowChart;
++        chkAutoLoad.Checked = draft.AutoLoadOnStart;
++        numDefaultYear.Value = Math.Min(Math.Max(draft.DefaultYear, 2000), 2100);
++        SelectValue(cbDefaultQuarter, draft.DefaultQuarter.ToString());
++        panelColor.BackColor = draft.ChartColorValue;
++    }
++
++    private void SaveDraft() {
++        draft.Theme = cbTheme.SelectedItem is ComboItem theme ? theme.Value : "light";
++        draft.TableFontSize = (float)numFontSize.Value;
++        draft.DecimalPlaces = (int)numDecimals.Value;
++        draft.UseThousandsSeparator = chkThousands.Checked;
++        draft.ShowIdColumn = chkShowId.Checked;
++        draft.ConfirmDelete = chkConfirmDelete.Checked;
++        draft.ShowChart = chkShowChart.Checked;
++        draft.AutoLoadOnStart = chkAutoLoad.Checked;
++        draft.DefaultYear = (int)numDefaultYear.Value;
++        draft.DefaultQuarter = cbDefaultQuarter.SelectedItem is ComboItem quarter
++            ? int.Parse(quarter.Value)
++            : 0;
++        draft.ChartColor = ColorTranslator.ToHtml(panelColor.BackColor);
++    }
++
++    private static void SelectValue(ComboBox combo, string value) {
++        for (int i = 0; i < combo.Items.Count; i++) {
++            if (combo.Items[i] is ComboItem item && item.Value == value) {
++                combo.SelectedIndex = i;
++                return;
++            }
++        }
++        if (combo.Items.Count > 0) {
++            combo.SelectedIndex = 0;
++        }
++    }
++
++    private void BtnChartColor_Click(object? sender, EventArgs e) {
++        using var dialog = new ColorDialog {
++            Color = panelColor.BackColor,
++            FullOpen = true,
++            AnyColor = true
++        };
++
++        if (dialog.ShowDialog(this) == DialogResult.OK) {
++            panelColor.BackColor = dialog.Color;
++            SaveDraft();
++        }
++    }
++
++    private void BtnDefault_Click(object? sender, EventArgs e) {
++        string csvFolder = draft.LastCsvFolder;
++        draft.CopyFrom(new AppSettings());
++        draft.LastCsvFolder = csvFolder;
++        Theme.Apply(this, draft.IsDark);
++        LoadDraft();
++    }
++
++    private void BtnOk_Click(object? sender, EventArgs e) {
++        SaveDraft();
++        Result = draft;
++        DialogResult = DialogResult.OK;
++        Close();
++    }
++}
+diff --git a/Kursach/MainForm.Designer.cs b/Kursach/MainForm.Designer.cs
+new file mode 100644
+index 0000000..f955a3e
+--- /dev/null
++++ b/Kursach/MainForm.Designer.cs
+@@ -0,0 +1,731 @@
++#nullable enable
++
++namespace Kursach;
++
++partial class MainForm
++{
++    private System.ComponentModel.IContainer? components = null;
++
++    protected override void Dispose(bool disposing)
++    {
++        if (disposing && (components != null))
++        {
++            components.Dispose();
++        }
++        base.Dispose(disposing);
++    }
++
++    #region Windows Form Designer generated code
++
++    private void InitializeComponent()
++    {
++        components = new System.ComponentModel.Container();
++        menuStrip1 = new MenuStrip();
++        miFile = new ToolStripMenuItem();
++        miImport = new ToolStripMenuItem();
++        miExport = new ToolStripMenuItem();
++        miFileSeparator = new ToolStripSeparator();
++        miSettings = new ToolStripMenuItem();
++        miFileSeparator2 = new ToolStripSeparator();
++        miExit = new ToolStripMenuItem();
++        miData = new ToolStripMenuItem();
++        miRefresh = new ToolStripMenuItem();
++        miAdd = new ToolStripMenuItem();
++        miEdit = new ToolStripMenuItem();
++        miDelete = new ToolStripMenuItem();
++        miView = new ToolStripMenuItem();
++        miShowChart = new ToolStripMenuItem();
++        miHelp = new ToolStripMenuItem();
++        miAbout = new ToolStripMenuItem();
++        panelFilters = new Panel();
++        flowFilters = new FlowLayoutPanel();
++        lblLocation = new Label();
++        cbLocation = new ComboBox();
++        lblType = new Label();
++        cbType = new ComboBox();
++        lblIndicator = new Label();
++        cbIndicator = new ComboBox();
++        lblYear = new Label();
++        cbYear = new ComboBox();
++        lblQuarter = new Label();
++        cbQuarter = new ComboBox();
++        btnApply = new Button();
++        btnReset = new Button();
++        splitContainer1 = new SplitContainer();
++        bindingSource1 = new BindingSource(components);
++        dgvRecords = new DataGridView();
++        colId = new DataGridViewTextBoxColumn();
++        colLocation = new DataGridViewTextBoxColumn();
++        colType = new DataGridViewTextBoxColumn();
++        colYear = new DataGridViewTextBoxColumn();
++        colQuarter = new DataGridViewTextBoxColumn();
++        colIndicator = new DataGridViewTextBoxColumn();
++        colPrice = new DataGridViewTextBoxColumn();
++        tblRight = new TableLayoutPanel();
++        tblAggregates = new TableLayoutPanel();
++        lblAggTitle = new Label();
++        lblCountTitle = new Label();
++        lblCountValue = new Label();
++        lblAvgTitle = new Label();
++        lblAvgValue = new Label();
++        lblMinTitle = new Label();
++        lblMinValue = new Label();
++        lblMaxTitle = new Label();
++        lblMaxValue = new Label();
++        lblCountryTitle = new Label();
++        lblCountryValue = new Label();
++        chartPanel = new Controls.ChartPanel();
++        statusStrip1 = new StatusStrip();
++        lblStatus = new ToolStripStatusLabel();
++        menuStrip1.SuspendLayout();
++        panelFilters.SuspendLayout();
++        flowFilters.SuspendLayout();
++        ((System.ComponentModel.ISupportInitialize)splitContainer1).BeginInit();
++        splitContainer1.Panel1.SuspendLayout();
++        splitContainer1.Panel2.SuspendLayout();
++        splitContainer1.SuspendLayout();
++        ((System.ComponentModel.ISupportInitialize)bindingSource1).BeginInit();
++        ((System.ComponentModel.ISupportInitialize)dgvRecords).BeginInit();
++        tblRight.SuspendLayout();
++        tblAggregates.SuspendLayout();
++        statusStrip1.SuspendLayout();
++        SuspendLayout();
++        //
++        // menuStrip1
++        //
++        menuStrip1.Items.AddRange(new ToolStripItem[] { miFile, miData, miView, miHelp });
++        menuStrip1.Location = new Point(0, 0);
++        menuStrip1.Name = "menuStrip1";
++        menuStrip1.Size = new Size(1280, 24);
++        menuStrip1.TabIndex = 0;
++        //
++        // miFile
++        //
++        miFile.DropDownItems.AddRange(new ToolStripItem[] { miImport, miExport, miFileSeparator, miSettings, miFileSeparator2, miExit });
++        miFile.Name = "miFile";
++        miFile.Text = "Файл";
++        //
++        // miImport
++        //
++        miImport.Name = "miImport";
++        miImport.ShortcutKeys = Keys.Control | Keys.I;
++        miImport.Text = "Импорт из CSV...";
++        //
++        // miExport
++        //
++        miExport.Name = "miExport";
++        miExport.ShortcutKeys = Keys.Control | Keys.E;
++        miExport.Text = "Экспорт выборки в CSV...";
++        //
++        // miFileSeparator
++        //
++        miFileSeparator.Name = "miFileSeparator";
++        //
++        // miSettings
++        //
++        miSettings.Name = "miSettings";
++        miSettings.ShortcutKeys = Keys.Control | Keys.Oemcomma;
++        miSettings.Text = "Настройки...";
++        //
++        // miFileSeparator2
++        //
++        miFileSeparator2.Name = "miFileSeparator2";
++        //
++        // miExit
++        //
++        miExit.Name = "miExit";
++        miExit.ShortcutKeys = Keys.Control | Keys.Q;
++        miExit.Text = "Выход";
++        //
++        // miData
++        //
++        miData.DropDownItems.AddRange(new ToolStripItem[] { miRefresh, miAdd, miEdit, miDelete });
++        miData.Name = "miData";
++        miData.Text = "Данные";
++        //
++        // miRefresh
++        //
++        miRefresh.Name = "miRefresh";
++        miRefresh.ShortcutKeys = Keys.F5;
++        miRefresh.Text = "Обновить";
++        //
++        // miAdd
++        //
++        miAdd.Name = "miAdd";
++        miAdd.ShortcutKeys = Keys.Control | Keys.N;
++        miAdd.Text = "Добавить запись...";
++        //
++        // miEdit
++        //
++        miEdit.Name = "miEdit";
++        miEdit.ShortcutKeys = Keys.F2;
++        miEdit.Text = "Изменить запись...";
++        //
++        // miDelete
++        //
++        miDelete.Name = "miDelete";
++        miDelete.ShortcutKeys = Keys.Delete;
++        miDelete.Text = "Удалить запись";
++        //
++        // miView
++        //
++        miView.DropDownItems.AddRange(new ToolStripItem[] { miShowChart });
++        miView.Name = "miView";
++        miView.Text = "Вид";
++        //
++        // miShowChart
++        //
++        miShowChart.CheckOnClick = true;
++        miShowChart.Checked = true;
++        miShowChart.Name = "miShowChart";
++        miShowChart.Text = "Показывать график";
++        //
++        // miHelp
++        //
++        miHelp.DropDownItems.AddRange(new ToolStripItem[] { miAbout });
++        miHelp.Name = "miHelp";
++        miHelp.Text = "Справка";
++        //
++        // miAbout
++        //
++        miAbout.Name = "miAbout";
++        miAbout.Text = "О программе";
++        //
++        // panelFilters
++        //
++        panelFilters.Controls.Add(flowFilters);
++        panelFilters.Dock = DockStyle.Top;
++        panelFilters.Location = new Point(0, 24);
++        panelFilters.Name = "panelFilters";
++        panelFilters.Padding = new Padding(6, 4, 6, 4);
++        panelFilters.Size = new Size(1280, 92);
++        panelFilters.TabIndex = 1;
++        //
++        // flowFilters
++        //
++        flowFilters.Controls.Add(lblLocation);
++        flowFilters.Controls.Add(cbLocation);
++        flowFilters.Controls.Add(lblIndicator);
++        flowFilters.Controls.Add(cbIndicator);
++        flowFilters.Controls.Add(lblType);
++        flowFilters.Controls.Add(cbType);
++        flowFilters.Controls.Add(lblYear);
++        flowFilters.Controls.Add(cbYear);
++        flowFilters.Controls.Add(lblQuarter);
++        flowFilters.Controls.Add(cbQuarter);
++        flowFilters.Controls.Add(btnApply);
++        flowFilters.Controls.Add(btnReset);
++        flowFilters.Dock = DockStyle.Fill;
++        flowFilters.Location = new Point(6, 4);
++        flowFilters.Name = "flowFilters";
++        flowFilters.Padding = new Padding(4);
++        flowFilters.Size = new Size(1268, 84);
++        flowFilters.TabIndex = 0;
++        flowFilters.WrapContents = true;
++        //
++        // lblLocation
++        //
++        lblLocation.AutoSize = true;
++        lblLocation.Location = new Point(10, 12);
++        lblLocation.Margin = new Padding(6, 9, 4, 0);
++        lblLocation.Name = "lblLocation";
++        lblLocation.Size = new Size(57, 15);
++        lblLocation.TabIndex = 0;
++        lblLocation.Text = "Локация:";
++        //
++        // cbLocation
++        //
++        cbLocation.DropDownStyle = ComboBoxStyle.DropDownList;
++        cbLocation.FormattingEnabled = true;
++        cbLocation.Location = new Point(74, 10);
++        cbLocation.Margin = new Padding(0, 7, 10, 3);
++        cbLocation.Name = "cbLocation";
++        cbLocation.Size = new Size(220, 23);
++        cbLocation.TabIndex = 1;
++        //
++        // lblIndicator
++        //
++        lblIndicator.AutoSize = true;
++        lblIndicator.Location = new Point(307, 12);
++        lblIndicator.Margin = new Padding(6, 9, 4, 0);
++        lblIndicator.Name = "lblIndicator";
++        lblIndicator.Size = new Size(70, 15);
++        lblIndicator.TabIndex = 2;
++        lblIndicator.Text = "Категория:";
++        //
++        // cbIndicator
++        //
++        cbIndicator.DropDownStyle = ComboBoxStyle.DropDownList;
++        cbIndicator.FormattingEnabled = true;
++        cbIndicator.Location = new Point(384, 10);
++        cbIndicator.Margin = new Padding(0, 7, 10, 3);
++        cbIndicator.Name = "cbIndicator";
++        cbIndicator.Size = new Size(240, 23);
++        cbIndicator.TabIndex = 3;
++        //
++        // lblType
++        //
++        lblType.AutoSize = true;
++        lblType.Location = new Point(637, 12);
++        lblType.Margin = new Padding(6, 9, 4, 0);
++        lblType.Name = "lblType";
++        lblType.Size = new Size(99, 15);
++        lblType.TabIndex = 4;
++        lblType.Text = "Тип пункта:";
++        //
++        // cbType
++        //
++        cbType.DropDownStyle = ComboBoxStyle.DropDownList;
++        cbType.FormattingEnabled = true;
++        cbType.Location = new Point(743, 10);
++        cbType.Margin = new Padding(0, 7, 10, 3);
++        cbType.Name = "cbType";
++        cbType.Size = new Size(180, 23);
++        cbType.TabIndex = 5;
++        //
++        // lblYear
++        //
++        lblYear.AutoSize = true;
++        lblYear.Location = new Point(936, 12);
++        lblYear.Margin = new Padding(6, 9, 4, 0);
++        lblYear.Name = "lblYear";
++        lblYear.Size = new Size(29, 15);
++        lblYear.TabIndex = 6;
++        lblYear.Text = "Год:";
++        //
++        // cbYear
++        //
++        cbYear.DropDownStyle = ComboBoxStyle.DropDownList;
++        cbYear.FormattingEnabled = true;
++        cbYear.Location = new Point(972, 10);
++        cbYear.Margin = new Padding(0, 7, 10, 3);
++        cbYear.Name = "cbYear";
++        cbYear.Size = new Size(90, 23);
++        cbYear.TabIndex = 7;
++        //
++        // lblQuarter
++        //
++        lblQuarter.AutoSize = true;
++        lblQuarter.Location = new Point(10, 44);
++        lblQuarter.Margin = new Padding(6, 9, 4, 0);
++        lblQuarter.Name = "lblQuarter";
++        lblQuarter.Size = new Size(55, 15);
++        lblQuarter.TabIndex = 8;
++        lblQuarter.Text = "Квартал:";
++        //
++        // cbQuarter
++        //
++        cbQuarter.DropDownStyle = ComboBoxStyle.DropDownList;
++        cbQuarter.FormattingEnabled = true;
++        cbQuarter.Location = new Point(72, 42);
++        cbQuarter.Margin = new Padding(0, 7, 10, 3);
++        cbQuarter.Name = "cbQuarter";
++        cbQuarter.Size = new Size(150, 23);
++        cbQuarter.TabIndex = 9;
++        //
++        // btnApply
++        //
++        btnApply.AutoSize = true;
++        btnApply.Location = new Point(235, 40);
++        btnApply.Margin = new Padding(3, 5, 6, 3);
++        btnApply.Name = "btnApply";
++        btnApply.Padding = new Padding(6, 2, 6, 2);
++        btnApply.Size = new Size(100, 27);
++        btnApply.TabIndex = 10;
++        btnApply.Text = "Применить";
++        btnApply.UseVisualStyleBackColor = false;
++        //
++        // btnReset
++        //
++        btnReset.AutoSize = true;
++        btnReset.Location = new Point(344, 40);
++        btnReset.Margin = new Padding(3, 5, 6, 3);
++        btnReset.Name = "btnReset";
++        btnReset.Padding = new Padding(6, 2, 6, 2);
++        btnReset.Size = new Size(88, 27);
++        btnReset.TabIndex = 11;
++        btnReset.Text = "Сбросить";
++        btnReset.UseVisualStyleBackColor = false;
++        //
++        // splitContainer1
++        //
++        splitContainer1.Dock = DockStyle.Fill;
++        splitContainer1.Location = new Point(0, 116);
++        splitContainer1.Name = "splitContainer1";
++        splitContainer1.Panel1.Controls.Add(dgvRecords);
++        splitContainer1.Panel1MinSize = 500;
++        splitContainer1.Panel2.Controls.Add(tblRight);
++        splitContainer1.Panel2MinSize = 360;
++        splitContainer1.Size = new Size(1280, 638);
++        splitContainer1.SplitterDistance = 820;
++        splitContainer1.TabIndex = 2;
++        //
++        // dgvRecords
++        //
++        dgvRecords.AllowUserToAddRows = false;
++        dgvRecords.AllowUserToDeleteRows = false;
++        dgvRecords.AllowUserToResizeRows = false;
++        dgvRecords.AutoGenerateColumns = false;
++        dgvRecords.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
++        dgvRecords.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
++        dgvRecords.Columns.AddRange(new DataGridViewColumn[] { colId, colLocation, colType, colYear, colQuarter, colIndicator, colPrice });
++        dgvRecords.DataSource = bindingSource1;
++        dgvRecords.Dock = DockStyle.Fill;
++        dgvRecords.Location = new Point(0, 0);
++        dgvRecords.MultiSelect = false;
++        dgvRecords.Name = "dgvRecords";
++        dgvRecords.ReadOnly = true;
++        dgvRecords.RowHeadersVisible = false;
++        dgvRecords.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
++        dgvRecords.Size = new Size(820, 638);
++        dgvRecords.TabIndex = 0;
++        //
++        // colId
++        //
++        colId.DataPropertyName = "id";
++        colId.HeaderText = "ID";
++        colId.Name = "colId";
++        colId.ReadOnly = true;
++        colId.SortMode = DataGridViewColumnSortMode.Programmatic;
++        colId.Width = 55;
++        //
++        // colLocation
++        //
++        colLocation.DataPropertyName = "location";
++        colLocation.HeaderText = "Локация";
++        colLocation.Name = "colLocation";
++        colLocation.ReadOnly = true;
++        colLocation.SortMode = DataGridViewColumnSortMode.Programmatic;
++        colLocation.Width = 170;
++        //
++        // colType
++        //
++        colType.DataPropertyName = "location_type";
++        colType.HeaderText = "Тип";
++        colType.Name = "colType";
++        colType.ReadOnly = true;
++        colType.SortMode = DataGridViewColumnSortMode.Programmatic;
++        colType.Width = 150;
++        //
++        // colYear
++        //
++        colYear.DataPropertyName = "year";
++        colYear.HeaderText = "Год";
++        colYear.Name = "colYear";
++        colYear.ReadOnly = true;
++        colYear.SortMode = DataGridViewColumnSortMode.Programmatic;
++        colYear.Width = 65;
++        //
++        // colQuarter
++        //
++        colQuarter.DataPropertyName = "quarter";
++        colQuarter.HeaderText = "Квартал";
++        colQuarter.Name = "colQuarter";
++        colQuarter.ReadOnly = true;
++        colQuarter.SortMode = DataGridViewColumnSortMode.Programmatic;
++        colQuarter.Width = 75;
++        //
++        // colIndicator
++        //
++        colIndicator.DataPropertyName = "indicator";
++        colIndicator.HeaderText = "Категория";
++        colIndicator.Name = "colIndicator";
++        colIndicator.ReadOnly = true;
++        colIndicator.SortMode = DataGridViewColumnSortMode.Programmatic;
++        colIndicator.Width = 190;
++        //
++        // colPrice
++        //
++        colPrice.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
++        colPrice.DataPropertyName = "price_unit";
++        colPrice.HeaderText = "Цена, руб.";
++        colPrice.Name = "colPrice";
++        colPrice.ReadOnly = true;
++        colPrice.SortMode = DataGridViewColumnSortMode.Programmatic;
++        //
++        // bindingSource1
++        //
++        bindingSource1.AllowNew = false;
++        //
++        // tblRight
++        //
++        tblRight.ColumnCount = 1;
++        tblRight.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
++        tblRight.Controls.Add(tblAggregates, 0, 0);
++        tblRight.Controls.Add(chartPanel, 0, 1);
++        tblRight.Dock = DockStyle.Fill;
++        tblRight.Location = new Point(0, 0);
++        tblRight.Name = "tblRight";
++        tblRight.Padding = new Padding(8);
++        tblRight.RowCount = 2;
++        tblRight.RowStyles.Add(new RowStyle(SizeType.Absolute, 200F));
++        tblRight.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
++        tblRight.Size = new Size(456, 638);
++        tblRight.TabIndex = 0;
++        //
++        // tblAggregates
++        //
++        tblAggregates.ColumnCount = 2;
++        tblAggregates.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 58F));
++        tblAggregates.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42F));
++        tblAggregates.Controls.Add(lblAggTitle, 0, 0);
++        tblAggregates.Controls.Add(lblCountTitle, 0, 1);
++        tblAggregates.Controls.Add(lblCountValue, 1, 1);
++        tblAggregates.Controls.Add(lblAvgTitle, 0, 2);
++        tblAggregates.Controls.Add(lblAvgValue, 1, 2);
++        tblAggregates.Controls.Add(lblMinTitle, 0, 3);
++        tblAggregates.Controls.Add(lblMinValue, 1, 3);
++        tblAggregates.Controls.Add(lblMaxTitle, 0, 4);
++        tblAggregates.Controls.Add(lblMaxValue, 1, 4);
++        tblAggregates.Controls.Add(lblCountryTitle, 0, 5);
++        tblAggregates.Controls.Add(lblCountryValue, 1, 5);
++        tblAggregates.Dock = DockStyle.Fill;
++        tblAggregates.Location = new Point(11, 11);
++        tblAggregates.Name = "tblAggregates";
++        tblAggregates.RowCount = 6;
++        tblAggregates.RowStyles.Add(new RowStyle(SizeType.Absolute, 30F));
++        tblAggregates.RowStyles.Add(new RowStyle(SizeType.Percent, 20F));
++        tblAggregates.RowStyles.Add(new RowStyle(SizeType.Percent, 20F));
++        tblAggregates.RowStyles.Add(new RowStyle(SizeType.Percent, 20F));
++        tblAggregates.RowStyles.Add(new RowStyle(SizeType.Percent, 20F));
++        tblAggregates.RowStyles.Add(new RowStyle(SizeType.Percent, 20F));
++        tblAggregates.Size = new Size(434, 178);
++        tblAggregates.TabIndex = 0;
++        //
++        // lblAggTitle
++        //
++        lblAggTitle.AutoSize = true;
++        tblAggregates.SetColumnSpan(lblAggTitle, 2);
++        lblAggTitle.Dock = DockStyle.Fill;
++        lblAggTitle.Location = new Point(3, 0);
++        lblAggTitle.Name = "lblAggTitle";
++        lblAggTitle.Size = new Size(428, 30);
++        lblAggTitle.TabIndex = 0;
++        lblAggTitle.Text = "Агрегированные показатели";
++        lblAggTitle.TextAlign = ContentAlignment.MiddleLeft;
++        //
++        // lblCountTitle
++        //
++        lblCountTitle.AutoSize = true;
++        lblCountTitle.Dock = DockStyle.Fill;
++        lblCountTitle.Location = new Point(3, 30);
++        lblCountTitle.Name = "lblCountTitle";
++        lblCountTitle.Size = new Size(245, 23);
++        lblCountTitle.TabIndex = 1;
++        lblCountTitle.Text = "Записей в выборке:";
++        lblCountTitle.TextAlign = ContentAlignment.MiddleLeft;
++        //
++        // lblCountValue
++        //
++        lblCountValue.AutoSize = true;
++        lblCountValue.Dock = DockStyle.Fill;
++        lblCountValue.Location = new Point(254, 30);
++        lblCountValue.Name = "lblCountValue";
++        lblCountValue.Size = new Size(177, 23);
++        lblCountValue.TabIndex = 2;
++        lblCountValue.Text = "—";
++        lblCountValue.TextAlign = ContentAlignment.MiddleRight;
++        //
++        // lblAvgTitle
++        //
++        lblAvgTitle.AutoSize = true;
++        lblAvgTitle.Dock = DockStyle.Fill;
++        lblAvgTitle.Location = new Point(3, 53);
++        lblAvgTitle.Name = "lblAvgTitle";
++        lblAvgTitle.Size = new Size(245, 23);
++        lblAvgTitle.TabIndex = 3;
++        lblAvgTitle.Text = "Средняя цена:";
++        lblAvgTitle.TextAlign = ContentAlignment.MiddleLeft;
++        //
++        // lblAvgValue
++        //
++        lblAvgValue.AutoSize = true;
++        lblAvgValue.Dock = DockStyle.Fill;
++        lblAvgValue.Location = new Point(254, 53);
++        lblAvgValue.Name = "lblAvgValue";
++        lblAvgValue.Size = new Size(177, 23);
++        lblAvgValue.TabIndex = 4;
++        lblAvgValue.Text = "—";
++        lblAvgValue.TextAlign = ContentAlignment.MiddleRight;
++        //
++        // lblMinTitle
++        //
++        lblMinTitle.AutoSize = true;
++        lblMinTitle.Dock = DockStyle.Fill;
++        lblMinTitle.Location = new Point(3, 76);
++        lblMinTitle.Name = "lblMinTitle";
++        lblMinTitle.Size = new Size(245, 23);
++        lblMinTitle.TabIndex = 5;
++        lblMinTitle.Text = "Минимальная цена:";
++        lblMinTitle.TextAlign = ContentAlignment.MiddleLeft;
++        //
++        // lblMinValue
++        //
++        lblMinValue.AutoSize = true;
++        lblMinValue.Dock = DockStyle.Fill;
++        lblMinValue.Location = new Point(254, 76);
++        lblMinValue.Name = "lblMinValue";
++        lblMinValue.Size = new Size(177, 23);
++        lblMinValue.TabIndex = 6;
++        lblMinValue.Text = "—";
++        lblMinValue.TextAlign = ContentAlignment.MiddleRight;
++        //
++        // lblMaxTitle
++        //
++        lblMaxTitle.AutoSize = true;
++        lblMaxTitle.Dock = DockStyle.Fill;
++        lblMaxTitle.Location = new Point(3, 99);
++        lblMaxTitle.Name = "lblMaxTitle";
++        lblMaxTitle.Size = new Size(245, 23);
++        lblMaxTitle.TabIndex = 7;
++        lblMaxTitle.Text = "Максимальная цена:";
++        lblMaxTitle.TextAlign = ContentAlignment.MiddleLeft;
++        //
++        // lblMaxValue
++        //
++        lblMaxValue.AutoSize = true;
++        lblMaxValue.Dock = DockStyle.Fill;
++        lblMaxValue.Location = new Point(254, 99);
++        lblMaxValue.Name = "lblMaxValue";
++        lblMaxValue.Size = new Size(177, 23);
++        lblMaxValue.TabIndex = 8;
++        lblMaxValue.Text = "—";
++        lblMaxValue.TextAlign = ContentAlignment.MiddleRight;
++        //
++        // lblCountryTitle
++        //
++        lblCountryTitle.AutoSize = true;
++        lblCountryTitle.Dock = DockStyle.Fill;
++        lblCountryTitle.Location = new Point(3, 122);
++        lblCountryTitle.Name = "lblCountryTitle";
++        lblCountryTitle.Size = new Size(245, 23);
++        lblCountryTitle.TabIndex = 9;
++        lblCountryTitle.Text = "Средняя по стране:";
++        lblCountryTitle.TextAlign = ContentAlignment.MiddleLeft;
++        //
++        // lblCountryValue
++        //
++        lblCountryValue.AutoSize = true;
++        lblCountryValue.Dock = DockStyle.Fill;
++        lblCountryValue.Location = new Point(254, 122);
++        lblCountryValue.Name = "lblCountryValue";
++        lblCountryValue.Size = new Size(177, 23);
++        lblCountryValue.TabIndex = 10;
++        lblCountryValue.Text = "—";
++        lblCountryValue.TextAlign = ContentAlignment.MiddleRight;
++        //
++        // chartPanel
++        //
++        chartPanel.Dock = DockStyle.Fill;
++        chartPanel.Location = new Point(11, 214);
++        chartPanel.Name = "chartPanel";
++        chartPanel.Size = new Size(434, 413);
++        chartPanel.TabIndex = 1;
++        //
++        // statusStrip1
++        //
++        statusStrip1.Items.AddRange(new ToolStripItem[] { lblStatus });
++        statusStrip1.Location = new Point(0, 754);
++        statusStrip1.Name = "statusStrip1";
++        statusStrip1.Size = new Size(1280, 22);
++        statusStrip1.TabIndex = 3;
++        //
++        // lblStatus
++        //
++        lblStatus.Name = "lblStatus";
++        lblStatus.Size = new Size(56, 17);
++        lblStatus.Text = "Готово";
++        //
++        // MainForm
++        //
++        AutoScaleMode = AutoScaleMode.Font;
++        ClientSize = new Size(1280, 776);
++        Controls.Add(splitContainer1);
++        Controls.Add(panelFilters);
++        Controls.Add(statusStrip1);
++        Controls.Add(menuStrip1);
++        MainMenuStrip = menuStrip1;
++        MinimumSize = new Size(1100, 620);
++        Name = "MainForm";
++        StartPosition = FormStartPosition.CenterScreen;
++        Text = "Недвижимость — анализ рынка";
++        menuStrip1.ResumeLayout(false);
++        menuStrip1.PerformLayout();
++        panelFilters.ResumeLayout(false);
++        flowFilters.ResumeLayout(false);
++        flowFilters.PerformLayout();
++        splitContainer1.Panel1.ResumeLayout(false);
++        splitContainer1.Panel2.ResumeLayout(false);
++        ((System.ComponentModel.ISupportInitialize)splitContainer1).EndInit();
++        splitContainer1.ResumeLayout(false);
++        ((System.ComponentModel.ISupportInitialize)bindingSource1).EndInit();
++        ((System.ComponentModel.ISupportInitialize)dgvRecords).EndInit();
++        tblRight.ResumeLayout(false);
++        tblAggregates.ResumeLayout(false);
++        tblAggregates.PerformLayout();
++        statusStrip1.ResumeLayout(false);
++        statusStrip1.PerformLayout();
++        ResumeLayout(false);
++        PerformLayout();
++    }
++
++    #endregion
++
++    private MenuStrip menuStrip1 = null!;
++    private ToolStripMenuItem miFile = null!;
++    private ToolStripMenuItem miImport = null!;
++    private ToolStripMenuItem miExport = null!;
++    private ToolStripSeparator miFileSeparator = null!;
++    private ToolStripMenuItem miSettings = null!;
++    private ToolStripSeparator miFileSeparator2 = null!;
++    private ToolStripMenuItem miExit = null!;
++    private ToolStripMenuItem miData = null!;
++    private ToolStripMenuItem miRefresh = null!;
++    private ToolStripMenuItem miAdd = null!;
++    private ToolStripMenuItem miEdit = null!;
++    private ToolStripMenuItem miDelete = null!;
++    private ToolStripMenuItem miView = null!;
++    private ToolStripMenuItem miShowChart = null!;
++    private ToolStripMenuItem miHelp = null!;
++    private ToolStripMenuItem miAbout = null!;
++    private Panel panelFilters = null!;
++    private FlowLayoutPanel flowFilters = null!;
++    private Label lblLocation = null!;
++    private ComboBox cbLocation = null!;
++    private Label lblType = null!;
++    private ComboBox cbType = null!;
++    private Label lblIndicator = null!;
++    private ComboBox cbIndicator = null!;
++    private Label lblYear = null!;
++    private ComboBox cbYear = null!;
++    private Label lblQuarter = null!;
++    private ComboBox cbQuarter = null!;
++    private Button btnApply = null!;
++    private Button btnReset = null!;
++    private SplitContainer splitContainer1 = null!;
++    private BindingSource bindingSource1 = null!;
++    private DataGridView dgvRecords = null!;
++    private DataGridViewTextBoxColumn colId = null!;
++    private DataGridViewTextBoxColumn colLocation = null!;
++    private DataGridViewTextBoxColumn colType = null!;
++    private DataGridViewTextBoxColumn colYear = null!;
++    private DataGridViewTextBoxColumn colQuarter = null!;
++    private DataGridViewTextBoxColumn colIndicator = null!;
++    private DataGridViewTextBoxColumn colPrice = null!;
++    private TableLayoutPanel tblRight = null!;
++    private TableLayoutPanel tblAggregates = null!;
++    private Label lblAggTitle = null!;
++    private Label lblCountTitle = null!;
++    private Label lblCountValue = null!;
++    private Label lblAvgTitle = null!;
++    private Label lblAvgValue = null!;
++    private Label lblMinTitle = null!;
++    private Label lblMinValue = null!;
++    private Label lblMaxTitle = null!;
++    private Label lblMaxValue = null!;
++    private Label lblCountryTitle = null!;
++    private Label lblCountryValue = null!;
++    private Controls.ChartPanel chartPanel = null!;
++    private StatusStrip statusStrip1 = null!;
++    private ToolStripStatusLabel lblStatus = null!;
++}
+diff --git a/Kursach/MainForm.cs b/Kursach/MainForm.cs
+new file mode 100644
+index 0000000..950ba33
+--- /dev/null
++++ b/Kursach/MainForm.cs
+@@ -0,0 +1,625 @@
++namespace Kursach;
++
++using System.Globalization;
++using System.Text;
++using Kursach.Controls;
++using Kursach.Core;
++using Kursach.Forms;
++using Kursach.Services;
++
++public partial class MainForm : Form {
++    private readonly AppSettings settings;
++    private readonly CalculationAggregatedIndicators calculator = new();
++    private readonly string[] palette = {
++        "#2E6DB4", "#E08A3C", "#4C9F70", "#B5453B", "#7B61B5", "#C9A227", "#3B8EA5", "#8C5A3C"
++    };
++
++    private List<RealEstateObject> allRecords = new();
++    private List<RealEstateObject> visibleRecords = new();
++    private string sortProperty = string.Empty;
++    private bool sortAscending = true;
++    private Font? tableFont;
++    private Font? headerFont;
++
++    public MainForm(AppSettings settings) {
++        this.settings = settings;
++        InitializeComponent();
++        BuildStaticFilters();
++        WireEvents();
++    }
++
++    private void WireEvents() {
++        Load += async (_, _) => await OnStartupAsync();
++
++        miRefresh.Click += async (_, _) => await RunSafeAsync(LoadDataAsync);
++        miImport.Click += async (_, _) => await RunSafeAsync(ImportCsvAsync);
++        miExport.Click += async (_, _) => await RunSafeAsync(ExportCsvAsync);
++        miSettings.Click += async (_, _) => await RunSafeAsync(OpenSettingsAsync);
++        miExit.Click += (_, _) => Close();
++        miAbout.Click += (_, _) => ShowAbout();
++
++        miAdd.Click += async (_, _) => await RunSafeAsync(AddRecordAsync);
++        miEdit.Click += async (_, _) => await RunSafeAsync(EditRecordAsync);
++        miDelete.Click += async (_, _) => await RunSafeAsync(DeleteRecordAsync);
++
++        miShowChart.Click += async (_, _) => {
++            settings.ShowChart = miShowChart.Checked;
++            settings.Save();
++            ApplySettingsToUi();
++            await RunSafeAsync(ApplyFiltersAsync);
++        };
++
++        btnApply.Click += async (_, _) => await RunSafeAsync(ApplyFiltersAsync);
++        btnReset.Click += async (_, _) => await RunSafeAsync(ResetFiltersAsync);
++
++        dgvRecords.CellFormatting += DgvRecords_CellFormatting;
++        dgvRecords.ColumnHeaderMouseClick += DgvRecords_ColumnHeaderMouseClick;
++        dgvRecords.CellDoubleClick += async (_, e) => {
++            if (e.RowIndex >= 0) {
++                await RunSafeAsync(EditRecordAsync);
++            }
++        };
++    }
++
++    private async Task OnStartupAsync() {
++        ApplySettingsToUi();
++
++        if (!settings.AutoLoadOnStart) {
++            SetStatus("Данные не загружены. Нажмите «Обновить» или F5.");
++            return;
++        }
++
++        await RunSafeAsync(LoadDataAsync);
++    }
++
++    private async Task RunSafeAsync(Func<Task> action) {
++        try {
++            Cursor = Cursors.WaitCursor;
++            await action();
++        }
++        catch (Exception ex) {
++            SetStatus("Ошибка");
++            MessageBox.Show(this, "Непредвиденная ошибка: " + ex.Message, "Ошибка",
++                MessageBoxButtons.OK, MessageBoxIcon.Error);
++        }
++        finally {
++            Cursor = Cursors.Default;
++        }
++    }
++
++    private void BuildStaticFilters() {
++        cbQuarter.Items.Add(new ComboItem("Все кварталы", "0"));
++        cbQuarter.Items.Add(new ComboItem("1 квартал", "1"));
++        cbQuarter.Items.Add(new ComboItem("2 квартал", "2"));
++        cbQuarter.Items.Add(new ComboItem("3 квартал", "3"));
++        cbQuarter.Items.Add(new ComboItem("4 квартал", "4"));
++        cbQuarter.SelectedIndex = 0;
++
++        cbIndicator.Items.Add(new ComboItem("Все категории", "0"));
++        foreach (var indicator in Catalog.Indicators) {
++            cbIndicator.Items.Add(new ComboItem(indicator.Title, indicator.Code));
++        }
++        cbIndicator.SelectedIndex = 0;
++
++        cbLocation.Items.Add(new ComboItem("Все локации", "0"));
++        cbLocation.SelectedIndex = 0;
++
++        cbType.Items.Add(new ComboItem("Все типы", "0"));
++        cbType.SelectedIndex = 0;
++
++        cbYear.Items.Add(new ComboItem("Все годы", "0"));
++        cbYear.SelectedIndex = 0;
++    }
++
++    private async Task LoadDataAsync() {
++        var (ok, configMessage) = Database.ValidateConfiguration();
++        if (!ok) {
++            SetStatus("Нет параметров подключения");
++            MessageBox.Show(this, configMessage, "Подключение к базе данных",
++                MessageBoxButtons.OK, MessageBoxIcon.Warning);
++            return;
++        }
++
++        SetStatus("Загрузка данных из базы данных...");
++
++        var (records, error) = await Database.Manager.GetAllRecordsAsync();
++
++        if (records is null) {
++            SetStatus("Данные не загружены");
++            MessageBox.Show(this, error, "Ошибка базы данных",
++                MessageBoxButtons.OK, MessageBoxIcon.Error);
++            return;
++        }
++
++        bool firstLoad = allRecords.Count == 0;
++        allRecords = records;
++        BuildDynamicFilters(firstLoad);
++        await ApplyFiltersAsync();
++    }
++
++    private void BuildDynamicFilters(bool applyDefaults) {
++        string locationValue = GetSelectedValue(cbLocation);
++        string typeValue = GetSelectedValue(cbType);
++        string yearValue = GetSelectedValue(cbYear);
++
++        cbLocation.BeginUpdate();
++        cbLocation.Items.Clear();
++        cbLocation.Items.Add(new ComboItem("Все локации", "0"));
++        foreach (string location in allRecords
++            .Select(r => r.location)
++            .Where(l => !string.IsNullOrWhiteSpace(l))
++            .Distinct()
++            .OrderBy(l => l, StringComparer.CurrentCulture)) {
++            cbLocation.Items.Add(new ComboItem(location, location));
++        }
++        cbLocation.EndUpdate();
++        SelectValue(cbLocation, locationValue);
++
++        cbType.BeginUpdate();
++        cbType.Items.Clear();
++        cbType.Items.Add(new ComboItem("Все типы", "0"));
++        foreach (string type in allRecords
++            .Select(r => r.location_type)
++            .Where(t => !string.IsNullOrWhiteSpace(t))
++            .Distinct()
++            .OrderBy(t => t, StringComparer.CurrentCulture)) {
++            cbType.Items.Add(new ComboItem(type, type));
++        }
++        cbType.EndUpdate();
++        SelectValue(cbType, typeValue);
++
++        cbYear.BeginUpdate();
++        cbYear.Items.Clear();
++        cbYear.Items.Add(new ComboItem("Все годы", "0"));
++        foreach (int year in allRecords
++            .Select(r => r.year)
++            .Distinct()
++            .OrderByDescending(y => y)) {
++            cbYear.Items.Add(new ComboItem(year.ToString(CultureInfo.InvariantCulture), year.ToString(CultureInfo.InvariantCulture)));
++        }
++        cbYear.EndUpdate();
++        SelectValue(cbYear, yearValue);
++
++        if (applyDefaults) {
++            SelectValue(cbYear, settings.DefaultYear.ToString(CultureInfo.InvariantCulture));
++            SelectValue(cbQuarter, settings.DefaultQuarter.ToString(CultureInfo.InvariantCulture));
++        }
++    }
++
++    private static string GetSelectedValue(ComboBox combo) {
++        return combo.SelectedItem is ComboItem item ? item.Value : "0";
++    }
++
++    private static void SelectValue(ComboBox combo, string value) {
++        for (int i = 0; i < combo.Items.Count; i++) {
++            if (combo.Items[i] is ComboItem item && item.Value == value) {
++                combo.SelectedIndex = i;
++                return;
++            }
++        }
++        if (combo.Items.Count > 0) {
++            combo.SelectedIndex = 0;
++        }
++    }
++
++    private async Task ApplyFiltersAsync() {
++        string location = GetSelectedValue(cbLocation);
++        string type = GetSelectedValue(cbType);
++        string indicator = GetSelectedValue(cbIndicator);
++        string year = GetSelectedValue(cbYear);
++        string quarter = GetSelectedValue(cbQuarter);
++
++        visibleRecords = allRecords
++            .Where(r => location == "0" || r.location == location)
++            .Where(r => type == "0" || r.location_type == type)
++            .Where(r => indicator == "0" || r.indicator == indicator)
++            .Where(r => year == "0" || r.year.ToString(CultureInfo.InvariantCulture) == year)
++            .Where(r => quarter == "0" || r.quarter == quarter)
++            .ToList();
++
++        ApplySort();
++        bindingSource1.DataSource = null;
++        bindingSource1.DataSource = visibleRecords;
++        dgvRecords.ClearSelection();
++
++        await UpdateSummaryAsync();
++        SetStatus($"Записей в выборке: {visibleRecords.Count} из {allRecords.Count}");
++    }
++
++    private async Task ResetFiltersAsync() {
++        if (cbLocation.Items.Count > 0) cbLocation.SelectedIndex = 0;
++        if (cbType.Items.Count > 0) cbType.SelectedIndex = 0;
++        if (cbIndicator.Items.Count > 0) cbIndicator.SelectedIndex = 0;
++        if (cbYear.Items.Count > 0) cbYear.SelectedIndex = 0;
++        if (cbQuarter.Items.Count > 0) cbQuarter.SelectedIndex = 0;
++        sortProperty = string.Empty;
++        await ApplyFiltersAsync();
++    }
++
++    private void ApplySort() {
++        if (string.IsNullOrEmpty(sortProperty)) {
++            return;
++        }
++
++        var property = typeof(RealEstateObject).GetProperty(sortProperty);
++        if (property is null) {
++            return;
++        }
++
++        visibleRecords = sortAscending
++            ? visibleRecords.OrderBy(r => property.GetValue(r)).ToList()
++            : visibleRecords.OrderByDescending(r => property.GetValue(r)).ToList();
++    }
++
++    private async Task UpdateSummaryAsync() {
++        int count = visibleRecords.Count;
++        string indicatorCode = GetSelectedValue(cbIndicator);
++        string unit = indicatorCode == "0" ? "руб." : Catalog.IndicatorUnit(indicatorCode);
++
++        lblCountValue.Text = count.ToString();
++
++        if (count == 0) {
++            lblAvgValue.Text = "—";
++            lblMinValue.Text = "—";
++            lblMaxValue.Text = "—";
++        }
++        else {
++            decimal average = calculator.AvagePrice(visibleRecords);
++            lblAvgValue.Text = settings.FormatPrice(average) + " " + unit;
++            lblMinValue.Text = settings.FormatPrice(visibleRecords.Min(r => r.price_unit)) + " " + unit;
++            lblMaxValue.Text = settings.FormatPrice(visibleRecords.Max(r => r.price_unit)) + " " + unit;
++        }
++
++        UpdateChart();
++
++        string year = GetSelectedValue(cbYear);
++        string quarter = GetSelectedValue(cbQuarter);
++
++        if (year == "0" || indicatorCode == "0") {
++            lblCountryValue.Text = "выберите год и категорию";
++            return;
++        }
++
++        lblCountryValue.Text = "расчёт...";
++        int yearNumber = int.Parse(year, CultureInfo.InvariantCulture);
++        var (countryAverage, error) = await Database.Manager.GetAveragePriceCountryAsync(yearNumber, quarter, indicatorCode);
++
++        if (countryAverage is null) {
++            lblCountryValue.Text = string.IsNullOrEmpty(error) ? "нет данных" : "ошибка";
++        }
++        else {
++            lblCountryValue.Text = settings.FormatPrice(countryAverage.Value) + " " + Catalog.IndicatorUnit(indicatorCode);
++        }
++    }
++
++    private void UpdateChart() {
++        chartPanel.Visible = settings.ShowChart;
++        string chartTitle = "Средняя цена по кварталам, руб.";
++
++        if (!settings.ShowChart) {
++            return;
++        }
++
++        if (visibleRecords.Count == 0) {
++            chartPanel.ShowEmpty(chartTitle, "Нет данных для построения графика");
++            return;
++        }
++
++        string indicatorFilter = GetSelectedValue(cbIndicator);
++        var codes = visibleRecords
++            .Select(r => r.indicator)
++            .Distinct()
++            .Where(code => indicatorFilter == "0" || code == indicatorFilter)
++            .OrderBy(code => Catalog.IndicatorTitle(code), StringComparer.CurrentCulture)
++            .ToList();
++
++        var chartSeries = new List<ChartSeries>();
++        int colorIndex = 0;
++
++        foreach (string code in codes) {
++            var points = visibleRecords
++                .Where(r => r.indicator == code)
++                .GroupBy(r => r.year * 10 + (int.TryParse(r.quarter, out int q) ? q : 0))
++                .OrderBy(g => g.Key)
++                .Select(g => new ChartPoint {
++                    Label = $"{g.First().year} Q{g.First().quarter}",
++                    Value = g.Average(r => r.price_unit)
++                })
++                .ToList();
++
++            if (points.Count == 0) {
++                continue;
++            }
++
++            chartSeries.Add(new ChartSeries {
++                Name = Catalog.IndicatorTitle(code),
++                Color = ResolveColor(colorIndex),
++                Points = points
++            });
++            colorIndex++;
++        }
++
++        chartPanel.ShowSeries(chartTitle, chartSeries);
++    }
++
++    private Color ResolveColor(int index) {
++        string hex = index == 0 ? settings.ChartColor : palette[(index) % palette.Length];
++        try {
++            return ColorTranslator.FromHtml(hex);
++        }
++        catch {
++            return Color.FromArgb(0x2E, 0x6D, 0xB4);
++        }
++    }
++
++    private void DgvRecords_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e) {
++        if (e.ColumnIndex == colIndicator.Index && e.Value is string code) {
++            e.Value = Catalog.IndicatorTitle(code);
++            e.FormattingApplied = true;
++        }
++    }
++
++    private async void DgvRecords_ColumnHeaderMouseClick(object? sender, DataGridViewCellMouseEventArgs e) {
++        var column = dgvRecords.Columns[e.ColumnIndex];
++
++        if (string.Equals(sortProperty, column.DataPropertyName, StringComparison.Ordinal)) {
++            sortAscending = !sortAscending;
++        }
++        else {
++            sortProperty = column.DataPropertyName;
++            sortAscending = true;
++        }
++
++        foreach (DataGridViewColumn item in dgvRecords.Columns) {
++            item.HeaderCell.SortGlyphDirection = SortOrder.None;
++        }
++        column.HeaderCell.SortGlyphDirection = sortAscending ? SortOrder.Ascending : SortOrder.Descending;
++
++        await RunSafeAsync(ApplyFiltersAsync);
++    }
++
++    private RealEstateObject? SelectedRecord() {
++        return dgvRecords.CurrentRow?.DataBoundItem as RealEstateObject;
++    }
++
++    private async Task AddRecordAsync() {
++        using var form = new RecordEditForm(null, CollectLocations(), CollectTypes(), settings);
++
++        if (form.ShowDialog(this) != DialogResult.OK || form.Result is null) {
++            return;
++        }
++
++        var record = form.Result;
++        var (ok, error) = await Database.Manager.SaveRecord(
++            record.location, record.location_type, record.year, record.quarter, record.indicator, record.price_unit);
++
++        if (!ok) {
++            MessageBox.Show(this, error, "Добавление записи", MessageBoxButtons.OK, MessageBoxIcon.Error);
++            return;
++        }
++
++        await LoadDataAsync();
++        SetStatus("Запись добавлена");
++    }
++
++    private async Task EditRecordAsync() {
++        var record = SelectedRecord();
++
++        if (record is null) {
++            MessageBox.Show(this, "Выберите строку в таблице.", "Изменение записи",
++                MessageBoxButtons.OK, MessageBoxIcon.Information);
++            return;
++        }
++
++        using var form = new RecordEditForm(record, CollectLocations(), CollectTypes(), settings);
++
++        if (form.ShowDialog(this) != DialogResult.OK || form.Result is null) {
++            return;
++        }
++
++        var (ok, error) = await Database.Manager.ChangeRecord(record.id, form.Result);
++
++        if (!ok) {
++            MessageBox.Show(this, error, "Изменение записи", MessageBoxButtons.OK, MessageBoxIcon.Error);
++            return;
++        }
++
++        await LoadDataAsync();
++        SetStatus("Запись изменена");
++    }
++
++    private async Task DeleteRecordAsync() {
++        var record = SelectedRecord();
++
++        if (record is null) {
++            MessageBox.Show(this, "Выберите строку в таблице.", "Удаление записи",
++                MessageBoxButtons.OK, MessageBoxIcon.Information);
++            return;
++        }
++
++        if (settings.ConfirmDelete) {
++            var answer = MessageBox.Show(this,
++                $"Удалить запись №{record.id}: {record.location}, {Catalog.IndicatorTitle(record.indicator)}, " +
++                $"{record.year} Q{record.quarter}?",
++                "Удаление записи",
++                MessageBoxButtons.YesNo,
++                MessageBoxIcon.Question);
++
++            if (answer != DialogResult.Yes) {
++                return;
++            }
++        }
++
++        var (ok, error) = await Database.Manager.DeleteRecordAsync(record.id);
++
++        if (!ok) {
++            MessageBox.Show(this, error, "Удаление записи", MessageBoxButtons.OK, MessageBoxIcon.Error);
++            return;
++        }
++
++        await LoadDataAsync();
++        SetStatus("Запись удалена");
++    }
++
++    private List<string> CollectLocations() {
++        return allRecords
++            .Select(r => r.location)
++            .Where(l => !string.IsNullOrWhiteSpace(l))
++            .Distinct()
++            .OrderBy(l => l, StringComparer.CurrentCulture)
++            .ToList();
++    }
++
++    private List<string> CollectTypes() {
++        return allRecords
++            .Select(r => r.location_type)
++            .Where(t => !string.IsNullOrWhiteSpace(t))
++            .Distinct()
++            .OrderBy(t => t, StringComparer.CurrentCulture)
++            .ToList();
++    }
++
++    private async Task ImportCsvAsync() {
++        using var dialog = new OpenFileDialog {
++            Title = "Выберите CSV-файл с данными",
++            Filter = "CSV-файлы (*.csv)|*.csv|Все файлы (*.*)|*.*"
++        };
++
++        if (!string.IsNullOrEmpty(settings.LastCsvFolder) && Directory.Exists(settings.LastCsvFolder)) {
++            dialog.InitialDirectory = settings.LastCsvFolder;
++        }
++
++        if (dialog.ShowDialog(this) != DialogResult.OK) {
++            return;
++        }
++
++        settings.LastCsvFolder = Path.GetDirectoryName(dialog.FileName) ?? string.Empty;
++        settings.Save();
++
++        SetStatus($"Импорт файла {Path.GetFileName(dialog.FileName)}...");
++
++        var loader = new Loader(dialog.FileName);
++        var (ok, message) = await loader.LoadCsv();
++
++        if (!ok) {
++            SetStatus("Импорт не выполнен");
++            MessageBox.Show(this, message, "Импорт CSV", MessageBoxButtons.OK, MessageBoxIcon.Error);
++            return;
++        }
++
++        MessageBox.Show(this, $"Файл {Path.GetFileName(dialog.FileName)} успешно импортирован.",
++            "Импорт CSV", MessageBoxButtons.OK, MessageBoxIcon.Information);
++
++        await LoadDataAsync();
++    }
++
++    private async Task ExportCsvAsync() {
++        if (visibleRecords.Count == 0) {
++            MessageBox.Show(this, "Нет данных для экспорта.", "Экспорт CSV",
++                MessageBoxButtons.OK, MessageBoxIcon.Information);
++            return;
++        }
++
++        using var dialog = new SaveFileDialog {
++            Title = "Сохранить выборку",
++            Filter = "CSV-файл (*.csv)|*.csv",
++            FileName = "estate_export.csv"
++        };
++
++        if (!string.IsNullOrEmpty(settings.LastCsvFolder) && Directory.Exists(settings.LastCsvFolder)) {
++            dialog.InitialDirectory = settings.LastCsvFolder;
++        }
++
++        if (dialog.ShowDialog(this) != DialogResult.OK) {
++            return;
++        }
++
++        using var writer = new StreamWriter(dialog.FileName, false, new UTF8Encoding(true));
++        await writer.WriteLineAsync("Локация;Тип;Год;Квартал;Категория;Цена");
++
++        foreach (var record in visibleRecords) {
++            string line = string.Join(";",
++                record.location,
++                record.location_type,
++                record.year.ToString(CultureInfo.InvariantCulture),
++                record.quarter,
++                Catalog.IndicatorTitle(record.indicator),
++                record.price_unit.ToString("0.##", CultureInfo.InvariantCulture));
++            await writer.WriteLineAsync(line);
++        }
++
++        settings.LastCsvFolder = Path.GetDirectoryName(dialog.FileName) ?? string.Empty;
++        settings.Save();
++
++        SetStatus($"Экспортировано записей: {visibleRecords.Count}");
++        MessageBox.Show(this, $"Экспортировано записей: {visibleRecords.Count}\n{dialog.FileName}",
++            "Экспорт CSV", MessageBoxButtons.OK, MessageBoxIcon.Information);
++    }
++
++    private async Task OpenSettingsAsync() {
++        using var form = new SettingsForm(settings);
++
++        if (form.ShowDialog(this) != DialogResult.OK || form.Result is null) {
++            return;
++        }
++
++        settings.CopyFrom(form.Result);
++        settings.Save();
++        ApplySettingsToUi();
++
++        if (allRecords.Count > 0) {
++            await ApplyFiltersAsync();
++        }
++    }
++
++    private void ApplySettingsToUi() {
++        miShowChart.Checked = settings.ShowChart;
++
++        Theme.Apply(this, settings.IsDark);
++        var themePalette = Theme.Get(settings.IsDark);
++
++        chartPanel.BackFill = themePalette.Panel;
++        chartPanel.TextColor = themePalette.Text;
++        chartPanel.AxisColor = themePalette.Border;
++        chartPanel.GridColor = Color.FromArgb(settings.IsDark ? 70 : 40, themePalette.Text);
++
++        tableFont?.Dispose();
++        headerFont?.Dispose();
++        tableFont = new Font("Segoe UI", settings.TableFontSize);
++        headerFont = new Font("Segoe UI", settings.TableFontSize, FontStyle.Bold);
++
++        dgvRecords.DefaultCellStyle.Font = tableFont;
++        dgvRecords.AlternatingRowsDefaultCellStyle.Font = tableFont;
++        dgvRecords.ColumnHeadersDefaultCellStyle.Font = headerFont;
++        dgvRecords.RowTemplate.Height = Math.Max(26, (int)(settings.TableFontSize * 2.3f));
++
++        colId.Visible = settings.ShowIdColumn;
++        colPrice.DefaultCellStyle.Format = settings.PriceFormat;
++        colPrice.DefaultCellStyle.FormatProvider = AppSettings.Culture;
++        colPrice.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
++
++        lblAggTitle.Font = headerFont;
++        lblCountryValue.ForeColor = settings.IsDark
++            ? Color.FromArgb(0x9C, 0xC3, 0xEE)
++            : Color.FromArgb(0x1F, 0x4E, 0x79);
++
++        chartPanel.Visible = settings.ShowChart;
++        chartPanel.Invalidate();
++    }
++
++    private void ShowAbout() {
++        MessageBox.Show(this,
++            "Приложение «Недвижимость» — анализ рынка недвижимости.\n\n" +
++            "Данные хранятся в базе MySQL (таблица PriceObservations).\n" +
++            "Импорт выполняется из CSV-файлов, экспорт — в CSV-файл выборки.\n" +
++            "График строится средствами GDI+.\n" +
++            "Настройки хранятся в %APPDATA%\\Kursach\\settings.json.",
++            "О программе",
++            MessageBoxButtons.OK,
++            MessageBoxIcon.Information);
++    }
++
++    private void SetStatus(string text) {
++        lblStatus.Text = text;
++    }
++}
+diff --git a/Kursach/Program.cs b/Kursach/Program.cs
+index f96fc0c..4321aec 100644
+--- a/Kursach/Program.cs
++++ b/Kursach/Program.cs
+@@ -1,16 +1,14 @@
+ namespace Kursach;
+ 
++using Kursach.Services;
++
+ static class Program
+ {
+-    /// <summary>
+-    ///  The main entry point for the application.
+-    /// </summary>
+     [STAThread]
+     static void Main()
+     {
+-        // To customize application configuration such as set high DPI settings or default font,
+-        // see https://aka.ms/applicationconfiguration.
+         ApplicationConfiguration.Initialize();
+-        Application.Run(new Form1());
+-    }    
+-}
+\ No newline at end of file
++        AppSettings settings = AppSettings.Load();
++        Application.Run(new MainForm(settings));
++    }
++}
+diff --git a/Kursach/Services/AppSettings.cs b/Kursach/Services/AppSettings.cs
+new file mode 100644
+index 0000000..d2618a1
+--- /dev/null
++++ b/Kursach/Services/AppSettings.cs
+@@ -0,0 +1,121 @@
++namespace Kursach.Services;
++
++using System.Globalization;
++using System.Text.Json;
++
++public class AppSettings {
++    public string Theme { get; set; } = "light";
++    public float TableFontSize { get; set; } = 10f;
++    public int DecimalPlaces { get; set; } = 0;
++    public bool UseThousandsSeparator { get; set; } = true;
++    public bool ShowIdColumn { get; set; } = true;
++    public bool ConfirmDelete { get; set; } = true;
++    public int DefaultYear { get; set; } = 2025;
++    public int DefaultQuarter { get; set; } = 0;
++    public string ChartColor { get; set; } = "#2E6DB4";
++    public bool ShowChart { get; set; } = true;
++    public bool AutoLoadOnStart { get; set; } = true;
++    public string LastCsvFolder { get; set; } = string.Empty;
++
++    public static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("ru-RU");
++
++    private static string FilePath {
++        get {
++            string folder = Path.Combine(
++                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
++                "Kursach");
++            return Path.Combine(folder, "settings.json");
++        }
++    }
++
++    public bool IsDark => string.Equals(Theme, "dark", StringComparison.OrdinalIgnoreCase);
++
++    public static AppSettings Load() {
++        try {
++            if (File.Exists(FilePath)) {
++                string json = File.ReadAllText(FilePath);
++                var loaded = JsonSerializer.Deserialize<AppSettings>(json);
++                if (loaded is not null) {
++                    return loaded;
++                }
++            }
++        }
++        catch (Exception ex) {
++            MessageBox.Show(
++                "Не удалось прочитать файл настроек, применены значения по умолчанию.\n" + ex.Message,
++                "Настройки",
++                MessageBoxButtons.OK,
++                MessageBoxIcon.Warning);
++        }
++        return new AppSettings();
++    }
++
++    public bool Save() {
++        try {
++            string? folder = Path.GetDirectoryName(FilePath);
++            if (!string.IsNullOrEmpty(folder)) {
++                Directory.CreateDirectory(folder);
++            }
++            string json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
++            File.WriteAllText(FilePath, json);
++            return true;
++        }
++        catch (Exception ex) {
++            MessageBox.Show(
++                "Не удалось сохранить файл настроек.\n" + ex.Message,
++                "Настройки",
++                MessageBoxButtons.OK,
++                MessageBoxIcon.Warning);
++            return false;
++        }
++    }
++
++    public AppSettings Clone() {
++        return new AppSettings {
++            Theme = Theme,
++            TableFontSize = TableFontSize,
++            DecimalPlaces = DecimalPlaces,
++            UseThousandsSeparator = UseThousandsSeparator,
++            ShowIdColumn = ShowIdColumn,
++            ConfirmDelete = ConfirmDelete,
++            DefaultYear = DefaultYear,
++            DefaultQuarter = DefaultQuarter,
++            ChartColor = ChartColor,
++            ShowChart = ShowChart,
++            AutoLoadOnStart = AutoLoadOnStart,
++            LastCsvFolder = LastCsvFolder
++        };
++    }
++
++    public void CopyFrom(AppSettings other) {
++        Theme = other.Theme;
++        TableFontSize = other.TableFontSize;
++        DecimalPlaces = other.DecimalPlaces;
++        UseThousandsSeparator = other.UseThousandsSeparator;
++        ShowIdColumn = other.ShowIdColumn;
++        ConfirmDelete = other.ConfirmDelete;
++        DefaultYear = other.DefaultYear;
++        DefaultQuarter = other.DefaultQuarter;
++        ChartColor = other.ChartColor;
++        ShowChart = other.ShowChart;
++        AutoLoadOnStart = other.AutoLoadOnStart;
++        LastCsvFolder = other.LastCsvFolder;
++    }
++
++    public string PriceFormat => (UseThousandsSeparator ? "N" : "F") + DecimalPlaces.ToString();
++
++    public string FormatPrice(decimal value) {
++        return value.ToString(PriceFormat, Culture);
++    }
++
++    public Color ChartColorValue {
++        get {
++            try {
++                return ColorTranslator.FromHtml(ChartColor);
++            }
++            catch {
++                return Color.FromArgb(0x2E, 0x6D, 0xB4);
++            }
++        }
++    }
++}
+diff --git a/Kursach/Services/Catalog.cs b/Kursach/Services/Catalog.cs
+new file mode 100644
+index 0000000..9ceb284
+--- /dev/null
++++ b/Kursach/Services/Catalog.cs
+@@ -0,0 +1,42 @@
++namespace Kursach.Services;
++
++public static class Catalog {
++    public sealed record IndicatorInfo(string Code, string Title, string Unit);
++
++    public static readonly IReadOnlyList<IndicatorInfo> Indicators = new List<IndicatorInfo> {
++        new("residential_primary", "Первичка, жилая", "руб./м²"),
++        new("residential_secondary", "Вторичка, жилая", "руб./м²"),
++        new("residential_rent", "Аренда, жилая", "руб./м² в месяц"),
++        new("commercial_retail", "Торговая недвижимость", "руб./м²"),
++        new("commercial_office", "Офис, ПСН", "руб./м²"),
++        new("commercial_rent", "Аренда, коммерческая", "руб./м² в месяц")
++    };
++
++    public static string IndicatorTitle(string? code) {
++        foreach (var indicator in Indicators) {
++            if (indicator.Code == code) {
++                return indicator.Title;
++            }
++        }
++        return code ?? string.Empty;
++    }
++
++    public static string IndicatorUnit(string? code) {
++        foreach (var indicator in Indicators) {
++            if (indicator.Code == code) {
++                return indicator.Unit;
++            }
++        }
++        return "руб.";
++    }
++
++    public static string QuarterTitle(string? quarter) {
++        return quarter switch {
++            "1" => "1 квартал",
++            "2" => "2 квартал",
++            "3" => "3 квартал",
++            "4" => "4 квартал",
++            _ => "Все кварталы"
++        };
++    }
++}
+diff --git a/Kursach/Services/ComboItem.cs b/Kursach/Services/ComboItem.cs
+new file mode 100644
+index 0000000..e212d81
+--- /dev/null
++++ b/Kursach/Services/ComboItem.cs
+@@ -0,0 +1,13 @@
++namespace Kursach.Services;
++
++public sealed class ComboItem {
++    public string Text { get; }
++    public string Value { get; }
++
++    public ComboItem(string text, string value) {
++        Text = text;
++        Value = value;
++    }
++
++    public override string ToString() => Text;
++}
+diff --git a/Kursach/Services/Database.cs b/Kursach/Services/Database.cs
+new file mode 100644
+index 0000000..87525dc
+--- /dev/null
++++ b/Kursach/Services/Database.cs
+@@ -0,0 +1,45 @@
++namespace Kursach.Services;
++
++using DotNetEnv;
++using Kursach.Core;
++using MySqlConnector;
++
++public static class Database {
++    private static DBmanager? manager;
++
++    public static DBmanager Manager => manager ??= new DBmanager(BuildConnectionString());
++
++    public static string BuildConnectionString() {
++        Env.Load();
++
++        var builder = new MySqlConnectionStringBuilder {
++            Server = Env.GetString("DB_HOST", "localhost"),
++            Port = (uint)Env.GetInt("DB_PORT", 3306),
++            Database = Env.GetString("DB_NAME", string.Empty),
++            UserID = Env.GetString("DB_USER", string.Empty),
++            Password = Env.GetString("DB_PASSWORD", string.Empty)
++        };
++
++        return builder.ConnectionString;
++    }
++
++    public static (bool ok, string message) ValidateConfiguration() {
++        try {
++            Env.Load();
++            string database = Env.GetString("DB_NAME", string.Empty);
++            string user = Env.GetString("DB_USER", string.Empty);
++
++            if (string.IsNullOrEmpty(database) || string.IsNullOrEmpty(user)) {
++                return (false,
++                    "Не найдены параметры подключения к базе данных.\n" +
++                    "Создайте рядом с проектом файл .env со строками:\n" +
++                    "DB_HOST=localhost\nDB_PORT=3306\nDB_NAME=...\nDB_USER=...\nDB_PASSWORD=...");
++            }
++
++            return (true, string.Empty);
++        }
++        catch (Exception ex) {
++            return (false, "Ошибка чтения файла .env: " + ex.Message);
++        }
++    }
++}
+diff --git a/Kursach/Services/Theme.cs b/Kursach/Services/Theme.cs
+new file mode 100644
+index 0000000..92ecd08
+--- /dev/null
++++ b/Kursach/Services/Theme.cs
+@@ -0,0 +1,140 @@
++namespace Kursach.Services;
++
++public static class Theme {
++    public sealed record Palette(
++        Color Form,
++        Color Panel,
++        Color Text,
++        Color Grid,
++        Color GridAlt,
++        Color Header,
++        Color Border,
++        Color Input,
++        Color Selection);
++
++    public static readonly Palette Light = new(
++        Form: Color.FromArgb(0xF3, 0xF5, 0xF9),
++        Panel: Color.White,
++        Text: Color.FromArgb(0x1E, 0x1E, 0x1E),
++        Grid: Color.White,
++        GridAlt: Color.FromArgb(0xF2, 0xF6, 0xFB),
++        Header: Color.FromArgb(0xE2, 0xE9, 0xF3),
++        Border: Color.FromArgb(0xC9, 0xD4, 0xE2),
++        Input: Color.White,
++        Selection: Color.FromArgb(0xCF, 0xE0, 0xF5));
++
++    public static readonly Palette Dark = new(
++        Form: Color.FromArgb(0x1E, 0x1F, 0x22),
++        Panel: Color.FromArgb(0x2B, 0x2D, 0x31),
++        Text: Color.FromArgb(0xE6, 0xE6, 0xE6),
++        Grid: Color.FromArgb(0x2B, 0x2D, 0x31),
++        GridAlt: Color.FromArgb(0x33, 0x36, 0x3B),
++        Header: Color.FromArgb(0x3A, 0x3D, 0x44),
++        Border: Color.FromArgb(0x44, 0x47, 0x4E),
++        Input: Color.FromArgb(0x33, 0x36, 0x3B),
++        Selection: Color.FromArgb(0x3E, 0x5A, 0x7A));
++
++    public static Palette Get(bool dark) => dark ? Dark : Light;
++
++    public static void Apply(Control root, bool dark) {
++        var palette = Get(dark);
++        ApplyTo(root, dark, palette);
++    }
++
++    private static void ApplyTo(Control control, bool dark, Palette palette) {
++        switch (control) {
++            case Form form:
++                form.BackColor = palette.Form;
++                form.ForeColor = palette.Text;
++                break;
++
++            case DataGridView grid:
++                grid.BackgroundColor = palette.Grid;
++                grid.GridColor = palette.Border;
++                grid.EnableHeadersVisualStyles = false;
++                grid.DefaultCellStyle.BackColor = palette.Grid;
++                grid.DefaultCellStyle.ForeColor = palette.Text;
++                grid.DefaultCellStyle.SelectionBackColor = palette.Selection;
++                grid.DefaultCellStyle.SelectionForeColor = palette.Text;
++                grid.AlternatingRowsDefaultCellStyle.BackColor = palette.GridAlt;
++                grid.AlternatingRowsDefaultCellStyle.ForeColor = palette.Text;
++                grid.ColumnHeadersDefaultCellStyle.BackColor = palette.Header;
++                grid.ColumnHeadersDefaultCellStyle.ForeColor = palette.Text;
++                grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = palette.Header;
++                grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = palette.Text;
++                grid.RowHeadersDefaultCellStyle.BackColor = palette.Header;
++                grid.RowHeadersDefaultCellStyle.ForeColor = palette.Text;
++                break;
++
++            case SplitContainer split:
++                split.BackColor = palette.Border;
++                split.Panel1.BackColor = palette.Form;
++                split.Panel2.BackColor = palette.Panel;
++                break;
++
++            case NumericUpDown numeric:
++                numeric.BackColor = palette.Input;
++                numeric.ForeColor = palette.Text;
++                break;
++
++            case TextBox or ComboBox or DateTimePicker or ListBox or MaskedTextBox:
++                control.BackColor = palette.Input;
++                control.ForeColor = palette.Text;
++                break;
++
++            case Button button:
++                button.FlatStyle = FlatStyle.Flat;
++                button.FlatAppearance.BorderColor = palette.Border;
++                button.BackColor = palette.Panel;
++                button.ForeColor = palette.Text;
++                break;
++
++            case Label or CheckBox or RadioButton or LinkLabel:
++                control.BackColor = Color.Transparent;
++                control.ForeColor = palette.Text;
++                break;
++
++            case Panel or GroupBox or TableLayoutPanel or FlowLayoutPanel:
++                control.BackColor = palette.Panel;
++                control.ForeColor = palette.Text;
++                break;
++
++            case StatusStrip or MenuStrip or ToolStrip:
++                control.BackColor = palette.Header;
++                control.ForeColor = palette.Text;
++                ApplyToStrip(control as ToolStrip, palette);
++                break;
++
++            default:
++                if (control is not Form) {
++                    control.ForeColor = palette.Text;
++                }
++                break;
++        }
++
++        foreach (Control child in control.Controls) {
++            ApplyTo(child, dark, palette);
++        }
++    }
++
++    private static void ApplyToStrip(ToolStrip? strip, Palette palette) {
++        if (strip is null) {
++            return;
++        }
++
++        foreach (ToolStripItem item in strip.Items) {
++            item.BackColor = palette.Header;
++            item.ForeColor = palette.Text;
++
++            if (item is ToolStripDropDownItem dropDown) {
++                dropDown.DropDown.BackColor = palette.Panel;
++                dropDown.DropDown.ForeColor = palette.Text;
++
++                foreach (ToolStripItem sub in dropDown.DropDownItems) {
++                    sub.BackColor = palette.Panel;
++                    sub.ForeColor = palette.Text;
++                }
++            }
++        }
++    }
++}
+diff --git a/README.md b/README.md
+new file mode 100644
+index 0000000..48ebe00
+--- /dev/null
++++ b/README.md
+@@ -0,0 +1,52 @@
++# Приложение «Недвижимость»
++
++Курсовая работа по дисциплине «Объектно-ориентированное программирование».
++Приложение для анализа рынка недвижимости по населённым пунктам и категориям объектов.
++
++## Состав решения
++
++Kursach.Core — библиотека классов:
++- RealEstateObject — модель записи о цене объекта недвижимости;
++- DBmanager — работа с MySQL: выборка, добавление, изменение, удаление записей, средняя цена по стране;
++- Loader — импорт CSV-файлов в таблицу PriceObservations;
++- CalculationAggregatedIndicators — расчёт агрегированных показателей.
++
++Kursach — приложение Windows Forms:
++- MainForm — таблица записей, фильтры, агрегированные показатели, график, меню;
++- Forms/RecordEditForm — добавление и изменение записи с проверкой полей;
++- Forms/SettingsForm — пользовательские настройки;
++- Controls/ChartPanel — построение графика средствами GDI+;
++- Services/AppSettings — хранение настроек в JSON через System.IO;
++- Services/Database — сборка строки подключения из файла .env;
++- Services/Catalog — справочник категорий недвижимости и кварталов;
++- Services/Theme — светлая и тёмная темы оформления.
++
++Kursach.Console — консольная проверка работы ядра.
++
++## Настройка окружения
++
++В корне репозитория рядом с решением создайте файл .env:
++
++DB_HOST=localhost
++DB_PORT=3306
++DB_NAME=estate
++DB_USER=root
++DB_PASSWORD=пароль
++
++База должна содержать таблицу PriceObservations с полями
++id, location, location_type, year, quarter, indicator, price_unit.
++
++## Возможности интерфейса
++
++- Просмотр всех записей в таблице с сортировкой по щелчку на заголовке столбца.
++- Фильтрация по локации, типу населённого пункта, категории, году и кварталу.
++- Добавление, изменение и удаление записей через диалоговую форму.
++- Импорт данных из CSV-файла и экспорт текущей выборки в CSV.
++- Агрегированные показатели: количество записей, средняя, минимальная и максимальная цена, средняя цена по стране за выбранный период.
++- Линейный график средней цены по кварталам, построенный средствами GDI+.
++- Пользовательские настройки: тема, размер шрифта, число знаков после запятой, разделитель разрядов, показ столбца ID, подтверждение удаления, показ графика, год и квартал фильтра по умолчанию, цвет графика, автозагрузка данных при запуске. Настройки сохраняются в %APPDATA%\Kursach\settings.json.
++
++## Запуск
++
++dotnet build
++dotnet run --project Kursach
+-- 
+2.47.3
+

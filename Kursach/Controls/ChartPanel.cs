@@ -3,6 +3,7 @@ namespace Kursach.Controls;
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
+using System.Globalization;
 
 public sealed class ChartPoint {
     public string Label { get; set; } = string.Empty;
@@ -16,6 +17,15 @@ public sealed class ChartSeries {
 }
 
 public class ChartPanel : Control {
+    private const float Edge = 12f;
+    private const float LegendRowHeight = 16f;
+    private const float LegendSwatch = 9f;
+    private const float LegendSwatchGap = 5f;
+    private const float LegendItemGap = 14f;
+    private const float LabelGap = 8f;
+
+    private static readonly CultureInfo NumberCulture = CultureInfo.GetCultureInfo("ru-RU");
+
     private readonly List<ChartSeries> series = new();
     private readonly List<string> labels = new();
     private string title = string.Empty;
@@ -23,10 +33,13 @@ public class ChartPanel : Control {
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Color BackFill { get; set; } = Color.White;
+
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Color TextColor { get; set; } = Color.FromArgb(0x1E, 0x1E, 0x1E);
+
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Color AxisColor { get; set; } = Color.FromArgb(0x8A, 0x93, 0xA0);
+
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Color GridColor { get; set; } = Color.FromArgb(0xDD, 0xE3, 0xEC);
 
@@ -88,27 +101,37 @@ public class ChartPanel : Control {
         g.Clear(BackFill);
 
         using var titleFont = new Font("Segoe UI", 10f, FontStyle.Bold);
-        using var textFont = new Font("Segoe UI", 8.5f);
+        using var legendFont = new Font("Segoe UI", 8f);
+        using var axisFont = new Font("Segoe UI", 8f);
         using var textBrush = new SolidBrush(TextColor);
         using var axisPen = new Pen(AxisColor, 1f);
         using var gridPen = new Pen(GridColor, 1f) { DashStyle = DashStyle.Dot };
 
-        g.DrawString(title, titleFont, textBrush, new RectangleF(10, 6, Math.Max(10, Width - 20), 24));
+        float top = Edge;
+
+        if (!string.IsNullOrEmpty(title)) {
+            using var titleFormat = new StringFormat {
+                Trimming = StringTrimming.EllipsisCharacter,
+                FormatFlags = StringFormatFlags.NoWrap,
+                LineAlignment = StringAlignment.Center
+            };
+            float titleHeight = titleFont.GetHeight(g);
+            g.DrawString(title, titleFont, textBrush,
+                new RectangleF(Edge, top, Math.Max(10f, Width - Edge * 2f), titleHeight), titleFormat);
+            top += titleHeight + 2f;
+        }
 
         if (series.Count == 0 || labels.Count == 0) {
-            using var emptyFormat = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-            g.DrawString(emptyText, textFont, textBrush, new RectangleF(0, 0, Width, Height), emptyFormat);
+            using var center = new StringFormat {
+                Alignment = StringAlignment.Center,
+                LineAlignment = StringAlignment.Center
+            };
+            g.DrawString(emptyText, legendFont, textBrush, new RectangleF(0, 0, Width, Height), center);
             return;
         }
 
-        float left = 74f;
-        float right = 16f;
-        float top = 40f;
-        float bottom = 58f;
-        var plot = new RectangleF(left, top, Width - left - right, Height - top - bottom);
-
-        if (plot.Width < 40f || plot.Height < 40f) {
-            return;
+        if (series.Count > 1) {
+            top = DrawLegend(g, legendFont, textBrush, Edge, top);
         }
 
         decimal min = decimal.MaxValue;
@@ -126,14 +149,14 @@ public class ChartPanel : Control {
             }
             else {
                 decimal delta = Math.Abs(min) * 0.1m;
-                max = max + delta;
+                max += delta;
                 min = Math.Max(0m, min - delta);
             }
         }
         else {
-            decimal padding = (max - min) * 0.08m;
-            max += padding;
-            min = Math.Max(0m, min - padding);
+            decimal paddingValue = (max - min) * 0.08m;
+            max += paddingValue;
+            min = Math.Max(0m, min - paddingValue);
         }
 
         decimal range = max - min;
@@ -141,30 +164,84 @@ public class ChartPanel : Control {
             range = 1m;
         }
 
-        const int ticks = 5;
-        for (int i = 0; i <= ticks; i++) {
-            decimal value = min + range * i / ticks;
-            float y = plot.Bottom - (float)((value - min) / range) * plot.Height;
-            g.DrawLine(gridPen, plot.Left, y, plot.Right, y);
+        const int yTicks = 5;
+        var yValues = new List<decimal>();
+        float maxYLabelWidth = 0f;
 
-            string text = decimal.Round(value, 0).ToString("N0");
-            SizeF size = g.MeasureString(text, textFont);
-            g.DrawString(text, textFont, textBrush, plot.Left - size.Width - 6f, y - size.Height / 2f);
+        for (int i = 0; i <= yTicks; i++) {
+            decimal value = min + range * i / yTicks;
+            yValues.Add(value);
+            float width = g.MeasureString(FormatNumber(value), axisFont).Width;
+            maxYLabelWidth = Math.Max(maxYLabelWidth, width);
+        }
+
+        float left = maxYLabelWidth + 16f;
+        float right = 16f;
+        float plotTop = top + 10f;
+        float plotWidth = Math.Max(10f, Width - left - right);
+
+        float labelHeight = axisFont.GetHeight(g);
+        int count = labels.Count;
+        int maxTicks = Math.Max(2, (int)(plotWidth / 62f));
+        int step = Math.Max(1, (int)Math.Ceiling(count / (double)maxTicks));
+
+        var tickIndices = new List<int>();
+        for (int i = 0; i < count; i += step) {
+            tickIndices.Add(i);
+        }
+        int lastIndex = count - 1;
+        if (tickIndices[^1] != lastIndex && lastIndex - tickIndices[^1] > step / 2) {
+            tickIndices.Add(lastIndex);
+        }
+
+        float maxLabelWidth = 0f;
+        foreach (int index in tickIndices) {
+            maxLabelWidth = Math.Max(maxLabelWidth, g.MeasureString(labels[index], axisFont).Width);
+        }
+
+        float diagonal = (maxLabelWidth + labelHeight) * 0.7071f;
+        float bottom = LabelGap + diagonal + 10f;
+        bottom = Math.Min(bottom, Height * 0.4f);
+
+        var plot = new RectangleF(left, plotTop, plotWidth, Height - plotTop - bottom);
+
+        if (plot.Width < 40f || plot.Height < 40f) {
+            return;
+        }
+
+        using var yFormat = new StringFormat {
+            Alignment = StringAlignment.Far,
+            LineAlignment = StringAlignment.Center
+        };
+
+        for (int i = 0; i < yValues.Count; i++) {
+            float y = plot.Bottom - (float)((yValues[i] - min) / range) * plot.Height;
+            g.DrawLine(gridPen, plot.Left, y, plot.Right, y);
+            g.DrawString(FormatNumber(yValues[i]), axisFont, textBrush,
+                new RectangleF(Edge, y - 10f, plot.Left - Edge - 6f, 20f), yFormat);
         }
 
         g.DrawLine(axisPen, plot.Left, plot.Top, plot.Left, plot.Bottom);
         g.DrawLine(axisPen, plot.Left, plot.Bottom, plot.Right, plot.Bottom);
 
-        int count = labels.Count;
-        int step = count > 12 ? 2 : 1;
+        using var xFormat = new StringFormat {
+            Alignment = StringAlignment.Far,
+            LineAlignment = StringAlignment.Near,
+            FormatFlags = StringFormatFlags.NoWrap
+        };
 
-        for (int i = 0; i < count; i += step) {
-            float x = GetX(i, count, plot);
+        foreach (int index in tickIndices) {
+            string text = labels[index];
+            float textWidth = g.MeasureString(text, axisFont).Width;
+            float x = GetX(index, count, plot);
+            float minimumAnchor = 2f + (textWidth + labelHeight) * 0.7071f;
+            float anchorX = Math.Max(x, minimumAnchor);
 
             GraphicsState state = g.Save();
-            g.TranslateTransform(x, plot.Bottom + 6f);
+            g.TranslateTransform(anchorX, plot.Bottom + LabelGap);
             g.RotateTransform(-45f);
-            g.DrawString(labels[i], textFont, textBrush, -4f, 0f);
+            g.DrawString(text, axisFont, textBrush,
+                new RectangleF(-textWidth - 2f, 0f, textWidth + 2f, labelHeight + 2f), xFormat);
             g.Restore(state);
         }
 
@@ -199,8 +276,43 @@ public class ChartPanel : Control {
                 g.FillEllipse(brush, point.X - 3.5f, point.Y - 3.5f, 7f, 7f);
             }
         }
+    }
 
-        DrawLegend(g, textFont, textBrush);
+    private float DrawLegend(Graphics g, Font font, Brush brush, float left, float startY) {
+        float maxRight = Width - Edge;
+        float available = Math.Max(40f, maxRight - left);
+        float x = left;
+        float y = startY;
+
+        using var itemFormat = new StringFormat {
+            Trimming = StringTrimming.EllipsisCharacter,
+            FormatFlags = StringFormatFlags.NoWrap,
+            LineAlignment = StringAlignment.Center
+        };
+
+        foreach (var item in series) {
+            float maxTextWidth = available - LegendSwatch - LegendSwatchGap;
+            float textWidth = Math.Min(g.MeasureString(item.Name, font).Width, maxTextWidth);
+            float itemWidth = LegendSwatch + LegendSwatchGap + textWidth;
+
+            if (x > left && x + itemWidth > maxRight) {
+                x = left;
+                y += LegendRowHeight;
+            }
+
+            using var colorBrush = new SolidBrush(item.Color);
+            g.FillRectangle(colorBrush, x, y + (LegendRowHeight - LegendSwatch) / 2f, LegendSwatch, LegendSwatch);
+            g.DrawString(item.Name, font, brush,
+                new RectangleF(x + LegendSwatch + LegendSwatchGap, y, textWidth + 2f, LegendRowHeight), itemFormat);
+
+            x += itemWidth + LegendItemGap;
+        }
+
+        return y + LegendRowHeight;
+    }
+
+    private static string FormatNumber(decimal value) {
+        return decimal.Round(value, 0).ToString("N0", NumberCulture);
     }
 
     private static float GetX(int index, int count, RectangleF plot) {
@@ -208,26 +320,5 @@ public class ChartPanel : Control {
             return plot.Left + plot.Width / 2f;
         }
         return plot.Left + (float)index / (count - 1) * plot.Width;
-    }
-
-    private void DrawLegend(Graphics g, Font font, Brush textBrush) {
-        if (series.Count <= 1) {
-            return;
-        }
-
-        float width = 0f;
-        foreach (var item in series) {
-            width += 16f + g.MeasureString(item.Name, font).Width + 12f;
-        }
-
-        float startX = Math.Max(10f, Width - 14f - width);
-        float y = 10f;
-
-        foreach (var item in series) {
-            using var brush = new SolidBrush(item.Color);
-            g.FillRectangle(brush, startX, y + 3f, 10f, 10f);
-            g.DrawString(item.Name, font, textBrush, startX + 14f, y);
-            startX += 16f + g.MeasureString(item.Name, font).Width + 12f;
-        }
     }
 }
