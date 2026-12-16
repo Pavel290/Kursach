@@ -50,7 +50,7 @@ public class DBmanager {
     //             location = reader.GetString(locationOrdinal),
     //             price_unit = reader.GetDecimal(priceOrdinal),
     //             location_type = reader.GetString(locationTypeOrdinal),
-    //             year = yearOrdinal,
+    //             year = reader.GetInt32(yearOrdinal),
     //             quarter = reader.GetString(quarterOrdinal),
     //             indicator = reader.GetString(indicatorOrdinal)
     //         });
@@ -184,7 +184,7 @@ public class DBmanager {
                     location = reader.GetString(locationOrdinal),
                     price_unit = reader.GetDecimal(priceOrdinal),
                     location_type = reader.GetString(locationTypeOrdinal),
-                    year = yearOrdinal,
+                    year = reader.GetInt32(yearOrdinal),
                     quarter = reader.GetString(quarterOrdinal),
                     indicator = reader.GetString(indicatorOrdinal)
                 });
@@ -233,6 +233,76 @@ public class DBmanager {
         }
         catch (SystemException ex) {
             return (null, $"Ошибка: {ex}");
+        }
+    }
+
+    public async Task<(List<RealEstateObject>, string error)> GetAllRecordsAsync() {
+        var listObject = new List<RealEstateObject>();
+
+        const string sql = """
+            SELECT `id`, `location`, `price_unit`, `location_type`, `year`, `quarter`, `indicator`
+            FROM `PriceObservations`
+            ORDER BY `location`, `indicator`, `year`, `quarter`;
+            """;
+
+        try {
+            await using var connection = new MySqlConnection(StringConnect);
+            await connection.OpenAsync();
+
+            await using var command = new MySqlCommand(sql, connection);
+            await using var reader = await command.ExecuteReaderAsync();
+
+            int id = reader.GetOrdinal("id");
+            int locationOrdinal = reader.GetOrdinal("location");
+            int priceOrdinal = reader.GetOrdinal("price_unit");
+            int locationTypeOrdinal = reader.GetOrdinal("location_type");
+            int yearOrdinal = reader.GetOrdinal("year");
+            int quarterOrdinal = reader.GetOrdinal("quarter");
+            int indicatorOrdinal = reader.GetOrdinal("indicator");
+
+            while (await reader.ReadAsync()) {
+                listObject.Add(new RealEstateObject {
+                    id = reader.GetInt32(id),
+                    location = reader.GetString(locationOrdinal),
+                    price_unit = reader.GetDecimal(priceOrdinal),
+                    location_type = reader.GetString(locationTypeOrdinal),
+                    year = reader.GetInt32(yearOrdinal),
+                    quarter = reader.GetString(quarterOrdinal),
+                    indicator = reader.GetString(indicatorOrdinal)
+                });
+            }
+
+            return (listObject, string.Empty);
+        }
+        catch (MySqlException ex) {
+            return (null, $"Ошибка MySql: {ex.Message}");
+        }
+        catch (SystemException ex) {
+            return (null, $"Ошибка: {ex.Message}");
+        }
+    }
+
+    public async Task<(bool result, string err)> DeleteRecordAsync(int id) {
+        const string sql = "DELETE FROM priceobservations WHERE id = @id;";
+
+        try {
+            await using var connection = new MySqlConnection(StringConnect);
+            await connection.OpenAsync();
+
+            await using var command = new MySqlCommand(sql, connection);
+            command.Parameters.AddWithValue("@id", id);
+
+            int affected = await command.ExecuteNonQueryAsync();
+            if (affected == 0) {
+                return (false, "Запись не была удалена");
+            }
+            return (true, string.Empty);
+        }
+        catch (MySqlException ex) {
+            return (false, $"Ошибка MySql: {ex.Message}");
+        }
+        catch (Exception ex) {
+            return (false, $"Ошибка: {ex.Message}");
         }
     }
 }
